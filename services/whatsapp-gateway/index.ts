@@ -3,7 +3,7 @@ import { compressAuthPayload, decompressAuthPayload } from "./auth-compression";
 import { AuthMigrationRunner } from "./auth-migration";
 import makeWASocket,{Browsers,DisconnectReason,fetchLatestBaileysVersion,initAuthCreds,proto,BufferJSON} from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
-import { classifyTestSendFailure, isNoOpenSession, isUuid, type TestSendStage } from "./test-send-rules";
+import { classifyTestSendFailure, isNoOpenSession, isUuid, type TestSendStage,chooseSendJid} from "./test-send-rules";
 import { baileysReceiptRecipient, isOutgoingBaileysMessageKey, mapBaileysMessageStatus, mapBaileysReceiptTimestamps, receiptCorrelationLockKey } from "./receipt-rules";
 const E=Bun.env, TOKEN=E.GATEWAY_TOKEN||"", PAIR=E.PAIRING_VIEW_KEY||"", ENC=E.SESSION_ENCRYPTION_KEY||"";
 if(!/^[a-f0-9]{64}$/i.test(ENC)) throw new Error("SESSION_ENCRYPTION_KEY must be 32 bytes encoded as 64 hex characters");
@@ -238,8 +238,8 @@ async function runAdminTestSend(jobId:string,id:string,s:any,to:string,msg:strin
   const t1=Date.now();
   const mapped=await s.signalRepository.lidMapping.getLIDForPN(pnJid).catch(()=>undefined);
   const lidMs=Date.now()-t1;
-  // WA_TEST_SEND_JID_MODE=pn sends to the phone-number JID instead of the mapped LID (A/B diagnostic; default stays "lid").
-  if(E.WA_TEST_SEND_JID_MODE!=="pn"&&typeof mapped==="string"&&mapped.endsWith("@lid"))recipientJid=mapped;
+  // Phone-number JID by default (the LID path timed out for ~30 s and was never delivered); WA_SEND_JID_MODE=lid restores LID routing.
+  recipientJid=chooseSendJid(pnJid,mapped,E.WA_SEND_JID_MODE);
   stage="send";
   let r:any;
   const t2=Date.now();
@@ -254,7 +254,7 @@ async function runAdminTestSend(jobId:string,id:string,s:any,to:string,msg:strin
    await s.signalRepository.deleteSession([...new Set([pnJid,recipientJid,...(typeof m==="string"?[m]:[])])]);
    console.warn("WHATSAPP_RECIPIENT_SIGNAL_SESSION_REFRESHED");
    stage="send_after_refresh";
-   r=await s.sendMessage(typeof m==="string"?m:recipientJid,{text:msg});
+   r=await s.sendMessage(chooseSendJid(pnJid,m,E.WA_SEND_JID_MODE),{text:msg});
   }
   const messageId=String(r?.key?.id||"");
   if(!messageId){await finishTestJob(jobId,"unknown",null,"provider_message_id_missing");return;}
@@ -339,7 +339,7 @@ const server=Bun.serve({hostname:"0.0.0.0",port:Number(E.PORT||8080),async fetch
    const lookup=await s.onWhatsApp(to);
    if(!Array.isArray(lookup)||!lookup.some((item:any)=>item?.exists))return json({error:"recipient_not_registered_on_whatsapp"},422);
    const mapped=await s.signalRepository.lidMapping.getLIDForPN(pnJid).catch(()=>undefined);
-   if(typeof mapped==="string"&&mapped.endsWith("@lid"))recipientJid=mapped;
+   recipientJid=chooseSendJid(pnJid,mapped,E.WA_SEND_JID_MODE);
   }catch(err:any){console.error("WHATSAPP_CUSTOMER_RECIPIENT_LOOKUP_FAILED");return json({error:"recipient_lookup_failed"},502);}
   let sent:any;
   try{sent=await s.sendMessage(recipientJid,{text:msg});}
