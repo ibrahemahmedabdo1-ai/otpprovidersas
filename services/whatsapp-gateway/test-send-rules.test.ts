@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { classifyTestSendFailure, isNoOpenSession, isUuid } from "./test-send-rules";
+import { chooseSendJid, classifyTestSendFailure, isNoOpenSession, isUuid } from "./test-send-rules";
 
 test("failures before transmission are failed; failures after sendMessage are unknown, never failed", () => {
   expect(classifyTestSendFailure("lookup").status).toBe("failed");
@@ -22,4 +22,15 @@ test("job ids must be UUIDs", () => {
   expect(isUuid("3f2b8a52-6c58-4f0e-9d6a-0d3f4a7c9b11")).toBe(true);
   expect(isUuid("not-a-uuid")).toBe(false);
   expect(isUuid(undefined)).toBe(false);
+});
+
+test("send JID defaults to the phone-number JID even when a LID is mapped", () => {
+  expect(chooseSendJid("1@s.whatsapp.net", "9@lid", undefined)).toBe("1@s.whatsapp.net");
+  expect(chooseSendJid("1@s.whatsapp.net", "9@lid", "pn")).toBe("1@s.whatsapp.net");
+  expect(chooseSendJid("1@s.whatsapp.net", undefined, "lid")).toBe("1@s.whatsapp.net");
+  expect(chooseSendJid("1@s.whatsapp.net", "not-a-lid", "lid")).toBe("1@s.whatsapp.net");
+});
+
+test("LID routing only when explicitly enabled", () => {
+  expect(chooseSendJid("1@s.whatsapp.net", "9@lid", "lid")).toBe("9@lid");
 });
