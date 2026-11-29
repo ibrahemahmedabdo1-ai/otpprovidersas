@@ -238,7 +238,8 @@ async function runAdminTestSend(jobId:string,id:string,s:any,to:string,msg:strin
   const t1=Date.now();
   const mapped=await s.signalRepository.lidMapping.getLIDForPN(pnJid).catch(()=>undefined);
   const lidMs=Date.now()-t1;
-  if(typeof mapped==="string"&&mapped.endsWith("@lid"))recipientJid=mapped;
+  // WA_TEST_SEND_JID_MODE=pn sends to the phone-number JID instead of the mapped LID (A/B diagnostic; default stays "lid").
+  if(E.WA_TEST_SEND_JID_MODE!=="pn"&&typeof mapped==="string"&&mapped.endsWith("@lid"))recipientJid=mapped;
   stage="send";
   let r:any;
   const t2=Date.now();
