@@ -30,9 +30,15 @@ export default function Providers() {
         <div className="tablewrap"><table>
           <thead><tr><th scope="col">Key</th><th scope="col">Channel</th><th scope="col">Priority</th><th scope="col">Weight</th><th scope="col">Credentials</th><th scope="col">Health</th><th scope="col">Success rate</th><th scope="col">Last check</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
           <tbody>{rows.map((p) => (
-            <tr key={p.id}><td>{p.key}</td><td>{p.channel}</td><td>{p.priority}</td><td>{p.weight}</td>
+            <tr key={p.id}>
+              <td>{p.key}</td><td>{p.channel}</td><td>{p.priority}</td><td>{p.weight}</td>
+              <td>{p.credentialsConfigured === null ? "Managed externally" : p.credentialsConfigured ? <span className="chip ok">Configured</span> : <span className="chip bad">Missing</span>}</td>
+              <td><span className={`chip ${p.health === "healthy" || p.health === "ok" ? "ok" : p.health === "degraded" ? "warn" : "bad"}`}>{p.health}</span></td>
+              <td>{p.successRate === null ? "—" : `${(p.successRate * 100).toFixed(1)}%`}</td>
+              <td>{p.checkedAt ? new Date(p.checkedAt).toLocaleString() : "Never"}</td>
               <td><span className={`chip ${p.enabled && !p.maintenance ? "ok" : p.maintenance ? "warn" : "bad"}`}>{p.maintenance ? "maintenance" : p.enabled ? "enabled" : "disabled"}</span></td>
-              <td>{isSuper ? <><button className="btn small" onClick={() => void set(p.id, { enabled: !p.enabled })}>{p.enabled ? "Disable" : "Enable"}</button>{" "}<button className="btn small" onClick={() => void set(p.id, { maintenance: !p.maintenance })}>{p.maintenance ? "End maintenance" : "Maintenance"}</button></> : <span className="muted">Super Admin only</span>}</td></tr>
+              <td>{isSuper ? <><button className="btn small" onClick={() => void set(p.id, { enabled: !p.enabled })}>{p.enabled ? "Disable" : "Enable"}</button>{" "}<button className="btn small" onClick={() => void set(p.id, { maintenance: !p.maintenance })}>{p.maintenance ? "End maintenance" : "Maintenance"}</button></> : <span className="muted">Super Admin only</span>}</td>
+            </tr>
           ))}</tbody>
         </table></div>
       )}
