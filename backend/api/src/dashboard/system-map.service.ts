@@ -26,7 +26,7 @@ export class SystemMapService {
     if (dbUp) {
       const safe = async (sql: string) => { try { return await this.db.pool.query(sql); } catch { return null; } };
       const [providers, devices, queues, security, otp, mail, onboarding] = await Promise.all([
-        safe(`SELECT p.key,p.channel,p.enabled,p.maintenance,h.status,h.checked_at,h.detail
+        safe(`SELECT p.key,p.kind,p.channel,p.enabled,p.maintenance,h.status,h.checked_at,h.detail
           FROM providers p LEFT JOIN LATERAL (
             SELECT status,checked_at,detail FROM provider_health ph WHERE ph.provider_id=p.id ORDER BY checked_at DESC LIMIT 1
           ) h ON true ORDER BY p.channel,p.priority`),
