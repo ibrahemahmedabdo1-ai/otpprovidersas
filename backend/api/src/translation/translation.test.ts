@@ -122,10 +122,10 @@ test("LibreTranslate: uses configured instance, protects HTML markers, and detec
   let seen: { url: string; init: { method: string; headers: Record<string, string>; body: string } } | null = null;
   const f: FetchLike = async (url, init) => {
     seen = { url, init };
-    return res(JSON.stringify({ translatedText: "Hola <span translate=\\"no\\">0</span>", detectedLanguage: { language: "en", confidence: 90 } }), 200);
+    return res(JSON.stringify({ translatedText: 'Hola <span translate="no">0</span>', detectedLanguage: { language: "en", confidence: 90 } }), 200);
   };
-  const r = await new LibreTranslateProvider("https://translate.example.test/", "", f).translate("Hello <span translate=\\"no\\">0</span>", "es");
-  assert.deepEqual(r, { text: "Hola <span translate=\\"no\\">0</span>", detected: "en" });
+  const r = await new LibreTranslateProvider("https://translate.example.test/", "", f).translate('Hello <span translate="no">0</span>', "es");
+  assert.deepEqual(r, { text: 'Hola <span translate="no">0</span>', detected: "en" });
   const s = seen as unknown as { url: string; init: { headers: Record<string, string>; body: string } };
   assert.equal(s.url, "https://translate.example.test/translate");
   assert.equal(JSON.parse(s.init.body).format, "html");
