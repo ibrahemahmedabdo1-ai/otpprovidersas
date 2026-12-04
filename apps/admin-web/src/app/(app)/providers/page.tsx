@@ -4,7 +4,7 @@ import { Alert, Empty, Loading } from "../../../components/ui";
 import { useApp } from "../../../components/Providers";
 import { api, errorText } from "../../../lib/api";
 
-type P = { id: string; key: string; channel: string; kind: string; enabled: boolean; maintenance: boolean; priority: number; weight: number };
+type P = { id: string; key: string; channel: string; kind: string; enabled: boolean; maintenance: boolean; priority: number; weight: number; credentialsConfigured: boolean | null; health: string; successRate: number | null; checkedAt: string | null };
 
 export default function Providers() {
   const { user } = useApp();
@@ -28,7 +28,7 @@ export default function Providers() {
       {err && <Alert>{err}</Alert>}
       {rows === null ? <Loading /> : rows.length === 0 ? <Empty title="No providers configured" /> : (
         <div className="tablewrap"><table>
-          <thead><tr><th scope="col">Key</th><th scope="col">Channel</th><th scope="col">Priority</th><th scope="col">Weight</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
+          <thead><tr><th scope="col">Key</th><th scope="col">Channel</th><th scope="col">Priority</th><th scope="col">Weight</th><th scope="col">Credentials</th><th scope="col">Health</th><th scope="col">Success rate</th><th scope="col">Last check</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id}><td>{p.key}</td><td>{p.channel}</td><td>{p.priority}</td><td>{p.weight}</td>
               <td><span className={`chip ${p.enabled && !p.maintenance ? "ok" : p.maintenance ? "warn" : "bad"}`}>{p.maintenance ? "maintenance" : p.enabled ? "enabled" : "disabled"}</span></td>
