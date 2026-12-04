@@ -6,7 +6,7 @@ export const dirOf = (l: Locale): "rtl" | "ltr" => (l === "ar" ? "rtl" : "ltr");
 
 const en = {
   "nav.overview": "Overview", "nav.deposits": "Deposits", "nav.users": "Users", "nav.organizations": "Organizations", "nav.pricing": "Pricing", "nav.coupons": "Coupons",
-  "nav.providers": "Providers", "nav.tickets": "Tickets", "nav.webhooks": "Webhooks", "nav.company": "Company", "nav.audit": "Audit log", "nav.reconciliation": "Reconciliation",
+  "nav.providers": "Providers", "nav.systemMap": "System map", "nav.tickets": "Tickets", "nav.webhooks": "Webhooks", "nav.company": "Company", "nav.audit": "Audit log", "nav.reconciliation": "Reconciliation",
   "nav.approvals": "Approvals", "nav.staff": "Staff", "nav.translation": "Translation", "nav.whatsapp": "WhatsApp", "nav.planned": "Not built yet",
   "shell.signOut": "Sign out", "shell.language": "Language", "shell.skip": "Skip to content", "shell.mainNav": "Main navigation",
   "shell.wrongTitle": "Wrong console", "shell.wrongBody": "This account ({role}) is not allowed in the {app} console. Sign out and use the right one.",
@@ -25,7 +25,7 @@ export type Key = keyof typeof en;
 
 const ar: Partial<Record<Key, string>> = {
   "nav.overview": "نظرة عامة", "nav.deposits": "الإيداعات", "nav.users": "المستخدمون", "nav.organizations": "المؤسسات", "nav.pricing": "الأسعار", "nav.coupons": "الكوبونات",
-  "nav.providers": "المزوّدون", "nav.tickets": "التذاكر", "nav.webhooks": "الويب هوكس", "nav.company": "الشركة", "nav.audit": "سجل التدقيق", "nav.reconciliation": "المطابقة",
+  "nav.providers": "المزوّدون", "nav.systemMap": "خريطة النظام", "nav.tickets": "التذاكر", "nav.webhooks": "الويب هوكس", "nav.company": "الشركة", "nav.audit": "سجل التدقيق", "nav.reconciliation": "المطابقة",
   "nav.approvals": "الموافقات", "nav.staff": "الموظفون", "nav.translation": "الترجمة", "nav.whatsapp": "واتساب", "nav.planned": "قيد الإنشاء",
   "shell.signOut": "تسجيل الخروج", "shell.language": "اللغة", "shell.skip": "تخطَّ إلى المحتوى", "shell.mainNav": "التنقل الرئيسي",
   "shell.wrongTitle": "لوحة غير مناسبة", "shell.wrongBody": "هذا الحساب ({role}) غير مسموح له بلوحة {app}. سجّل الخروج واستخدم اللوحة الصحيحة.",
