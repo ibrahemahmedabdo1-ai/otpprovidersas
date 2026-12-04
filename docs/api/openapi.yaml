@@ -1256,6 +1256,15 @@ paths:
             schema: {type: object}
       responses:
         "200": {description: Updated}
+  /v1/dashboard/system:
+    get:
+      tags: ["Dashboard"]
+      summary: "Get an operational health snapshot for Admin"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: System health snapshot}
+        "401": {description: Not signed in}
+        "403": {description: Admin role required}
   /v1/dashboard/admin:
     get:
       tags: ["Staff: admin"]
