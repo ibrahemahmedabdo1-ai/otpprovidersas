@@ -253,7 +253,7 @@ export class CatalogService {
       this.db.pool.query(
         `SELECT p.channel,
           bool_or(p.enabled AND NOT p.maintenance
-            AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '5 minutes')
+            AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes')
             AND (
               (p.channel='email' AND p.kind='RESEND')
               OR (p.channel='whatsapp' AND p.key='whatsapp_linked_device'
