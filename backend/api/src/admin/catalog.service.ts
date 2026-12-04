@@ -120,8 +120,27 @@ export class CatalogService {
 
   async providers(c: AuthContext) {
     this.staff(c);
-    const r = await this.db.pool.query("SELECT id, key, channel, kind, enabled, maintenance, priority, weight, cost_micro_usd FROM providers ORDER BY channel, priority");
-    return r.rows.map((p) => ({ id: p.id, key: p.key, channel: p.channel, kind: p.kind, enabled: p.enabled, maintenance: p.maintenance, priority: p.priority, weight: p.weight, costMicroUsd: String(p.cost_micro_usd) }));
+    const r = await this.db.pool.query(`SELECT p.id, p.key, p.channel, p.kind, p.enabled, p.maintenance, p.priority, p.weight, p.cost_micro_usd,
+      p.config->>'gateway_url' AS gateway_url, h.status AS health_status, h.success_rate, h.checked_at
+      FROM providers p
+      LEFT JOIN LATERAL (
+        SELECT status, success_rate, checked_at FROM provider_health
+        WHERE provider_id=p.id ORDER BY checked_at DESC LIMIT 1
+      ) h ON true
+      ORDER BY p.channel, p.priority`);
+    return r.rows.map((p) => {
+      const credentialsConfigured = p.kind === "RESEND"
+        ? Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM && process.env.RESEND_WEBHOOK_SECRET)
+        : p.kind === "PERSONAL_LINKED_DEVICE"
+          ? Boolean(process.env.WA_GATEWAY_TOKEN && typeof p.gateway_url === "string" && p.gateway_url.startsWith("https://"))
+          : null;
+      return {
+        id: p.id, key: p.key, channel: p.channel, kind: p.kind, enabled: p.enabled, maintenance: p.maintenance,
+        priority: p.priority, weight: p.weight, costMicroUsd: String(p.cost_micro_usd),
+        credentialsConfigured, health: p.health_status ?? "unknown",
+        successRate: p.success_rate === null ? null : Number(p.success_rate), checkedAt: p.checked_at ?? null,
+      };
+    });
   }
   async setProvider(c: AuthContext, idRaw: string, body: unknown, ip: string | null) {
     this.sup(c); const id = this.id(idRaw); const b = obj(body);
