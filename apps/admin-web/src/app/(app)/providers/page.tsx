@@ -16,6 +16,12 @@ export default function Providers() {
     if (r.ok && r.data) setRows(r.data); else { setRows([]); setErr(errorText(r)); }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  async function check(id: string) {
+    setErr("");
+    const r = await api("POST", `/v1/admin/providers/${id}/check`, {});
+    if (!r.ok) setErr(errorText(r));
+    await load();
+  }
   async function set(id: string, body: Record<string, unknown>) {
     setErr("");
     const r = await api("POST", `/v1/admin/providers/${id}/set`, body);
@@ -37,7 +43,7 @@ export default function Providers() {
               <td>{p.successRate === null ? "—" : `${(p.successRate * 100).toFixed(1)}%`}</td>
               <td>{p.checkedAt ? new Date(p.checkedAt).toLocaleString() : "Never"}</td>
               <td><span className={`chip ${p.enabled && !p.maintenance ? "ok" : p.maintenance ? "warn" : "bad"}`}>{p.maintenance ? "maintenance" : p.enabled ? "enabled" : "disabled"}</span></td>
-              <td>{isSuper ? <><button className="btn small" onClick={() => void set(p.id, { enabled: !p.enabled })}>{p.enabled ? "Disable" : "Enable"}</button>{" "}<button className="btn small" onClick={() => void set(p.id, { maintenance: !p.maintenance })}>{p.maintenance ? "End maintenance" : "Maintenance"}</button></> : <span className="muted">Super Admin only</span>}</td>
+              <td>{isSuper ? <><button className="btn small ghost" onClick={() => void check(p.id)}>Check now</button>{" "}<button className="btn small" onClick={() => void set(p.id, { enabled: !p.enabled })}>{p.enabled ? "Disable" : "Enable"}</button>{" "}<button className="btn small" onClick={() => void set(p.id, { maintenance: !p.maintenance })}>{p.maintenance ? "End maintenance" : "Maintenance"}</button></> : <span className="muted">Super Admin only</span>}</td>
             </tr>
           ))}</tbody>
         </table></div>
