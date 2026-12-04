@@ -701,6 +701,15 @@ paths:
         "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "400": {description: Validation failed}
         "429": {description: Rate limited}
+  /v1/support/packages:
+    get:
+      tags: ["Staff: support"]
+      summary: "List active, commercially approved prepaid packages for support staff"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+        "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "403": {description: Role not allowed, or MFA not completed}
   /v1/support/tickets:
     get:
       tags: ["Staff: support"]
