@@ -142,6 +142,56 @@ export class CatalogService {
       };
     });
   }
+  /** Perform an on-demand, secret-safe connectivity check and persist its result. No provider state is changed. */
+  async checkProvider(c: AuthContext, idRaw: string, ip: string | null) {
+    this.sup(c);
+    const id = this.id(idRaw);
+    const found = await this.db.pool.query("SELECT id, key, kind, config->>'gateway_url' AS gateway_url FROM providers WHERE id=$1", [id]);
+    const p = found.rows[0];
+    if (!p) throw new NotFoundException({ error: "not_found" });
+    const started = Date.now();
+    let status: "healthy" | "degraded" | "down" | "unknown" = "unknown";
+    let detail = "health_check_not_supported";
+    try {
+      if (p.kind === "RESEND") {
+        if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.RESEND_WEBHOOK_SECRET) {
+          detail = "credentials_missing";
+        } else {
+          const response = await fetch("https://api.resend.com/domains", {
+            headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+            signal: AbortSignal.timeout(8000),
+          });
+          status = response.ok ? "healthy" : response.status >= 500 ? "degraded" : "down";
+          detail = response.ok ? "provider_api_reachable" : `provider_http_${response.status}`;
+        }
+      } else if (p.kind === "PERSONAL_LINKED_DEVICE") {
+        const base = typeof p.gateway_url === "string" ? p.gateway_url.replace(/\/+$/, "") : "";
+        const token = process.env.WA_GATEWAY_TOKEN ?? "";
+        if (!/^https:\/\/[a-z0-9.-]+$/i.test(base) || token.length < 24) {
+          detail = "gateway_configuration_missing";
+        } else {
+          const response = await fetch(base + "/health", {
+            headers: { authorization: "Bearer " + token },
+            signal: AbortSignal.timeout(8000),
+          });
+          const data = await response.json().catch(() => ({})) as { ready?: boolean; database?: string };
+          status = response.ok && data.ready === true && data.database === "ok" ? "healthy" : response.ok ? "degraded" : "down";
+          detail = status === "healthy" ? "gateway_ready" : response.ok ? "gateway_not_ready" : `gateway_http_${response.status}`;
+        }
+      }
+    } catch {
+      status = "down";
+      detail = "health_check_unreachable";
+    }
+    const latency = Date.now() - started;
+    const checked = await this.db.pool.query(
+      "INSERT INTO provider_health(provider_id,status,success_rate,p95_latency_ms,circuit_state,detail) VALUES ($1,$2,$3,$4,$5,$6) RETURNING checked_at",
+      [id, status, status === "healthy" ? 1 : status === "down" ? 0 : null, latency, status === "down" ? "open" : "closed", detail],
+    );
+    await writeAudit(this.db.pool, { actorId: c.userId, action: "provider.health_checked", subjectType: "provider", subjectId: id, ip, meta: { status, latencyMs: latency, detail } });
+    return { id, status, latencyMs: latency, detail, checkedAt: checked.rows[0].checked_at };
+  }
+
   async setProvider(c: AuthContext, idRaw: string, body: unknown, ip: string | null) {
     this.sup(c); const id = this.id(idRaw); const b = obj(body);
     const sets: string[] = []; const vals: unknown[] = [id];
