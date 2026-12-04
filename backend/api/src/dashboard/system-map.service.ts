@@ -79,7 +79,7 @@ export class SystemMapService {
         push({ key: "otp-delivery", label: "Live OTP outcomes (1h)", state: rate >= 0.25 && total >= 4 ? "critical" : failed > 0 ? "warning" : "healthy", detail: failed + " failed of " + total + " live OTP requests (" + (rate * 100).toFixed(1) + "%).", lastCheckedAt: checkedAt, impact: "Customer verification success may be affected.", action: failed > 0 ? "Inspect provider failures and receipts before increasing traffic." : "Continue monitoring delivery outcomes." });
       }
 
-      push({ key: "private-storage", label: "Private evidence storage and scanning", state: "warning", detail: "Secure private attachment storage, signed downloads and malware scanning are not configured.", lastCheckedAt: checkedAt, impact: "Transfer proof files cannot yet be accepted through a secure attachment pipeline.", action: "Configure private storage, file validation, malware scanning, signed URLs and audit logging before enabling proof uploads." });
+      push({ key: "private-storage", label: "Private evidence storage and scanning", state: "warning", detail: "Private bucket otp-private-evidence exists, but the application upload/download pipeline, signed URLs, file validation and malware scanning are not wired.", lastCheckedAt: checkedAt, impact: "Transfer proof files cannot yet be accepted through a secure attachment pipeline.", action: "Wire the existing private bucket through authenticated uploads, signed downloads, file validation, malware scanning and audit logging before enabling proof uploads." });
 
       if (onboarding) {
         const pendingEmail = Number(onboarding.rows[0]?.pending_email ?? 0), pendingReview = Number(onboarding.rows[0]?.pending_review ?? 0);
