@@ -620,6 +620,34 @@ paths:
         "200": {description: OK}
         "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "403": {description: Not allowed, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /v1/console/verification:
+    get:
+      tags: ["Console"]
+      summary: "Get the current organization's latest verification review"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Verification status}
+        "401": {description: Not signed in}
+        "403": {description: Customer account required}
+    post:
+      tags: ["Console"]
+      summary: "Submit or resubmit organization verification for administrator review"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [useCase]
+              properties:
+                useCase: {type: string, minLength: 20, maxLength: 1000}
+                website: {type: string, format: uri, description: "Optional HTTPS business website"}
+      responses:
+        "202": {description: Submitted for review}
+        "400": {description: Validation failed}
+        "403": {description: Customer account required}
+        "409": {description: Organization already approved}
   /v1/console/wallet:
     get:
       tags: ["Console"]
