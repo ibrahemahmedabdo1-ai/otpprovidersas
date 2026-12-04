@@ -70,6 +70,32 @@ export class AuthService {
   }
 
 
+  /** Resend verification without revealing whether an address has an account. Only pending customers qualify. */
+  async resendVerification(emailRaw: unknown, ip: string | undefined): Promise<void> {
+    const parsed = parseEmail(emailRaw);
+    if (!parsed.ok) return;
+    const tok = newToken();
+    const email = await this.db.tx(async (c) => {
+      const u = await c.query(
+        "SELECT id, email FROM users WHERE email = $1 AND role = 'customer' AND status = 'pending' AND email_verified_at IS NULL FOR UPDATE",
+        [parsed.value],
+      );
+      const user = u.rows[0];
+      if (!user) return null;
+      await c.query("UPDATE email_tokens SET used_at = now() WHERE user_id = $1 AND purpose = 'verify_email' AND used_at IS NULL", [user.id]);
+      await c.query("INSERT INTO email_tokens(user_id, purpose, token_hash, expires_at) VALUES ($1,'verify_email',$2, now() + interval '24 hours')", [user.id, tok.hash]);
+      await this.audit(c, "auth.verification_resent", user.id as string, cleanIp(ip));
+      return user.email as string;
+    });
+    if (!email) return;
+    try {
+      await this.mailer.sendVerification(email, `${this.cfg.appBaseUrl}/verify-email?token=${tok.token}`);
+    } catch (e) {
+      // Keep the response identical for existing and unknown addresses; operational logs contain no token.
+      this.log.error(`verification resend failed: ${e instanceof Error ? e.message : "unknown"}`);
+    }
+  }
+
   /**
    * Password recovery is not self-service. Only an Admin or Super Admin (never Support) can send a customer a one-time
    * reset link (valid 1 hour). Staff passwords are never reset by e-mail. The action is audited under the acting admin.
