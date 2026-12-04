@@ -12,8 +12,9 @@ export class SupportDepositsService {
 
   async list(ctx: AuthContext) {
     if (!["support_staff", "admin_staff", "super_admin"].includes(ctx.role)) throw new ForbiddenException({ error: "forbidden" });
-    const r = await this.db.pool.query(`SELECT d.id, d.amount_micro_usd, d.status, d.support_evidence_note, d.created_at, d.ticket_id, o.name AS organization
+    const r = await this.db.pool.query(`SELECT d.id, d.amount_micro_usd, d.status, d.support_evidence_note, d.created_at, d.ticket_id, d.note, o.name AS organization, u.email AS customer_email
       FROM deposits d JOIN wallets w ON w.id = d.wallet_id JOIN organizations o ON o.id = w.organization_id
+      JOIN users u ON u.id = o.owner_user_id
       WHERE d.status IN ('requested','under_review')
         AND ($1::boolean = false OR d.ticket_id IS NULL OR EXISTS (
           SELECT 1 FROM tickets t WHERE t.id = d.ticket_id
@@ -23,7 +24,7 @@ export class SupportDepositsService {
     return r.rows.map((x) => ({
       id: x.id as string, amountUsd: microToUsd(BigInt(x.amount_micro_usd)), status: x.status as string,
       evidenceNote: x.support_evidence_note as string | null, ticketId: x.ticket_id as string | null,
-      organization: x.organization as string, createdAt: x.created_at,
+      note: x.note as string | null, customerEmail: x.customer_email as string, organization: x.organization as string, createdAt: x.created_at,
     }));
   }
 
