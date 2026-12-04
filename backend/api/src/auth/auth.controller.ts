@@ -13,6 +13,8 @@ export class AuthController {
   private loginIpLimit = new RateLimiter(20, 15 * 60_000);       // 20 attempts / 15 min / IP
   private loginEmailLimit = new RateLimiter(10, 15 * 60_000);    // 10 attempts / 15 min / email
   private verifyLimit = new RateLimiter(20, 15 * 60_000);
+  private resendIpLimit = new RateLimiter(5, 60 * 60_000);
+  private resendEmailLimit = new RateLimiter(5, 60 * 60_000);
   constructor(private readonly auth: AuthService, private readonly mfa: MfaService, @Inject(CONFIG) private readonly cfg: AppConfig) {}
 
   private limit(l: RateLimiter, key: string) {
@@ -36,6 +38,15 @@ export class AuthController {
     this.limit(this.verifyLimit, req.ip ?? "?");
     await this.auth.resetPassword(body, req.ip);
     return { status: "reset" };
+  }
+
+  @Post("resend-verification") @HttpCode(202)
+  async resendVerification(@Body() body: unknown, @Req() req: Request) {
+    const email = String((body as { email?: unknown } | null)?.email ?? "").trim().toLowerCase().slice(0, 254);
+    this.limit(this.resendIpLimit, req.ip ?? "?");
+    this.limit(this.resendEmailLimit, email || "?");
+    await this.auth.resendVerification(email, req.ip);
+    return { status: "accepted", message: "If this account is awaiting verification, a new verification email has been sent." };
   }
 
   @Post("verify-email") @HttpCode(200)
