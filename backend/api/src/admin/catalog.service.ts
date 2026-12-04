@@ -157,12 +157,34 @@ export class CatalogService {
         if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.RESEND_WEBHOOK_SECRET) {
           detail = "credentials_missing";
         } else {
-          const response = await fetch("https://api.resend.com/domains", {
-            headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}` },
-            signal: AbortSignal.timeout(8000),
-          });
-          status = response.ok ? "healthy" : response.status >= 500 ? "degraded" : "down";
-          detail = response.ok ? "provider_api_reachable" : `provider_http_${response.status}`;
+          const senderMatch = process.env.EMAIL_FROM.match(/@([A-Za-z0-9.-]+)/);
+          const senderDomain = senderMatch?.[1]?.toLowerCase();
+          if (!senderDomain) {
+            status = "down";
+            detail = "sender_address_invalid";
+          } else {
+            const response = await fetch("https://api.resend.com/domains", {
+              headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+              signal: AbortSignal.timeout(8000),
+            });
+            if (!response.ok) {
+              status = response.status >= 500 ? "degraded" : "down";
+              detail = `provider_http_${response.status}`;
+            } else {
+              const payload = await response.json().catch(() => ({})) as { data?: Array<{ name?: string; status?: string }> };
+              const domain = payload.data?.find((x) => String(x.name ?? "").toLowerCase() === senderDomain);
+              if (!domain) {
+                status = "down";
+                detail = "sender_domain_not_found";
+              } else if (domain.status !== "verified") {
+                status = "down";
+                detail = "sender_domain_not_verified";
+              } else {
+                status = "healthy";
+                detail = "sender_domain_verified";
+              }
+            }
+          }
         }
       } else if (p.kind === "PERSONAL_LINKED_DEVICE") {
         const base = typeof p.gateway_url === "string" ? p.gateway_url.replace(/\/+$/, "") : "";
@@ -225,9 +247,24 @@ export class CatalogService {
   }
   /** Approved prices and live providers only. No costs, margins or internal state. */
   async publicPricing() {
+    const whatsappFlags = process.env.WA_CUSTOMER_SEND_ENABLED === "true" && process.env.WHATSAPP_LINKED_DEVICE_ENABLED === "true";
     const [pr, pv] = await Promise.all([
       this.db.pool.query("SELECT channel, country, unit_price_micro_usd AS micro FROM prices WHERE status='active'"),
-      this.db.pool.query("SELECT channel, bool_or(enabled AND NOT maintenance) AS live FROM providers WHERE channel = 'email' GROUP BY channel"),
+      this.db.pool.query(
+        `SELECT p.channel,
+          bool_or(p.enabled AND NOT p.maintenance
+            AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes')
+            AND (
+              (p.channel='email' AND p.kind='RESEND')
+              OR (p.channel='whatsapp' AND p.key='whatsapp_linked_device'
+                AND p.config->>'customer_sending_enabled'='true'
+                AND p.config->>'delivery_receipts'='otp_delivery_link_v1'
+                AND $1::boolean)
+            )
+          ) AS live
+         FROM providers p WHERE p.channel IN ('email','whatsapp') GROUP BY p.channel`,
+        [whatsappFlags],
+      ),
     ]);
     return buildPublicPricing(pr.rows, pv.rows);
   }

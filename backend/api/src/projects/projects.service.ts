@@ -67,7 +67,11 @@ export class ProjectsService {
     if (mode === "live") {
       const ready = await this.db.pool.query(
         `SELECT (SELECT status FROM customer_verifications WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 1) AS verification,
-                EXISTS (SELECT 1 FROM providers WHERE channel='email' AND kind='RESEND' AND enabled=true AND maintenance=false) AS provider`, [orgId]);
+                EXISTS (
+                  SELECT 1 FROM providers p
+                  WHERE p.channel='email' AND p.kind='RESEND' AND p.enabled=true AND p.maintenance=false
+                    AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes')
+                ) AS provider`, [orgId]);
       if (ready.rows[0]?.verification !== "approved") throw new ForbiddenException({ error: "customer_verification_required", message: "Your organization must be verified before live keys can be created. Contact support." });
       if (!ready.rows[0]?.provider) throw new ForbiddenException({ error: "live_mode_not_enabled", message: "Live sending is not enabled yet. Use a test key." });
     }
