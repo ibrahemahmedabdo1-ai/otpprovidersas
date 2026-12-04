@@ -56,7 +56,7 @@ export class LiveOtpDeliveryService {
     const idem = parseIdempotencyKey(idemHeader);
     if (!idem.ok) throw new UnprocessableEntityException({ error: "validation_failed", message: idem.error });
     const providerResult = await this.db.pool.query(
-      "SELECT id, cost_micro_usd FROM providers WHERE channel='email' AND kind='RESEND' AND enabled=true AND maintenance=false ORDER BY priority, created_at LIMIT 1"
+      "SELECT id, cost_micro_usd FROM providers p WHERE p.channel='email' AND p.kind='RESEND' AND p.enabled=true AND p.maintenance=false AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '5 minutes') ORDER BY p.priority, p.created_at LIMIT 1"
     );
     const provider = providerResult.rows[0];
     if (!provider) throw new ServiceUnavailableException({ error: "provider_unavailable" });
@@ -148,7 +148,7 @@ export class LiveOtpDeliveryService {
     if (!idem.ok) throw new UnprocessableEntityException({ error: "validation_failed", message: idem.error });
 
     const providerResult = await this.db.pool.query(
-      "SELECT id,cost_micro_usd,config->>'gateway_url' AS gateway_url,config->>'customer_sending_enabled' AS customer_sending_enabled,config->>'delivery_receipts' AS delivery_receipts FROM providers WHERE key='whatsapp_linked_device' AND channel='whatsapp' AND enabled=true AND maintenance=false ORDER BY priority,created_at LIMIT 1"
+      "SELECT p.id,p.cost_micro_usd,p.config->>'gateway_url' AS gateway_url,p.config->>'customer_sending_enabled' AS customer_sending_enabled,p.config->>'delivery_receipts' AS delivery_receipts FROM providers p WHERE p.key='whatsapp_linked_device' AND p.channel='whatsapp' AND p.enabled=true AND p.maintenance=false AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '5 minutes') ORDER BY p.priority,p.created_at LIMIT 1"
     );
     const provider = providerResult.rows[0];
     if (!provider) throw new ServiceUnavailableException({ error: "provider_unavailable" });
@@ -413,6 +413,7 @@ export class LiveOtpDeliveryService {
        FROM otp_requests r
        LEFT JOIN LATERAL (SELECT * FROM otp_deliveries WHERE otp_request_id=r.id ORDER BY attempt_no DESC LIMIT 1) d ON true
        LEFT JOIN providers p ON p.channel='email' AND p.kind='RESEND' AND p.enabled=true AND p.maintenance=false
+         AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '5 minutes')
        LEFT JOIN prices pr ON pr.channel='email' AND pr.country='*' AND pr.status='active'
        WHERE r.id=$1 AND r.project_id=$2 AND r.mode='live'
        ORDER BY p.priority,pr.version DESC LIMIT 1`, [id, k.projectId]);
