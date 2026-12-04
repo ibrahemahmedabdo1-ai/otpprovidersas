@@ -70,7 +70,7 @@ export class ProjectsService {
                 EXISTS (
                   SELECT 1 FROM providers p
                   WHERE p.channel='email' AND p.kind='RESEND' AND p.enabled=true AND p.maintenance=false
-                    AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '5 minutes')
+                    AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes')
                 ) AS provider`, [orgId]);
       if (ready.rows[0]?.verification !== "approved") throw new ForbiddenException({ error: "customer_verification_required", message: "Your organization must be verified before live keys can be created. Contact support." });
       if (!ready.rows[0]?.provider) throw new ForbiddenException({ error: "live_mode_not_enabled", message: "Live sending is not enabled yet. Use a test key." });
