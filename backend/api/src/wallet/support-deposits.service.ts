@@ -12,7 +12,7 @@ export class SupportDepositsService {
 
   async list(ctx: AuthContext) {
     if (!["support_staff", "admin_staff", "super_admin"].includes(ctx.role)) throw new ForbiddenException({ error: "forbidden" });
-    const r = await this.db.pool.query(`SELECT d.id, d.amount_micro_usd, d.status, d.support_evidence_note, d.created_at, d.ticket_id, d.note, o.name AS organization, u.email AS customer_email
+    const r = await this.db.pool.query(`SELECT d.id, d.amount_micro_usd, d.status, d.support_evidence_note, d.created_at, d.ticket_id, d.method_note AS note, o.name AS organization, u.email AS customer_email
       FROM deposits d JOIN wallets w ON w.id = d.wallet_id JOIN organizations o ON o.id = w.organization_id
       JOIN users u ON u.id = o.owner_user_id
       WHERE d.status IN ('requested','under_review')

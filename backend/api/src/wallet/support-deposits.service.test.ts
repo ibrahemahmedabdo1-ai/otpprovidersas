@@ -15,6 +15,8 @@ test("support top-up queue only exposes unassigned or self-assigned tickets", as
   await new SupportDepositsService(db).list(support);
   assert.match(query, /t\.assignee_id IS NULL OR t\.assignee_id = \$2::uuid/);
   assert.deepEqual(params, [true, support.userId]);
+  assert.match(query, /d\.method_note AS note/);
+  assert.doesNotMatch(query, /d\.note\b/);
 });
 
 test("support cannot submit evidence for another agent's assigned top-up", async () => {
