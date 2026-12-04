@@ -158,7 +158,7 @@ export class CatalogService {
   async publicPricing() {
     const [pr, pv] = await Promise.all([
       this.db.pool.query("SELECT channel, country, unit_price_micro_usd AS micro FROM prices WHERE status='active'"),
-      this.db.pool.query("SELECT channel, bool_or(enabled AND NOT maintenance) AS live FROM providers GROUP BY channel"),
+      this.db.pool.query("SELECT channel, bool_or(enabled AND NOT maintenance) AS live FROM providers WHERE channel = 'email' GROUP BY channel"),
     ]);
     return buildPublicPricing(pr.rows, pv.rows);
   }
