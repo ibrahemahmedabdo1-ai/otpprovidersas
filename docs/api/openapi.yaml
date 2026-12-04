@@ -1169,6 +1169,16 @@ paths:
       security: [{sessionCookie: []}, {bearerSession: []}]
       responses:
         "200": {description: OK}
+  /v1/admin/providers/{id}/check:
+    post:
+      tags: ["Staff: admin"]
+      summary: "Check provider connectivity without changing provider state (Super Admin)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Sanitized provider health result}
+        "403": {description: Super Admin only}
   /v1/admin/providers/{id}/set:
     post:
       tags: ["Staff: admin"]
@@ -1183,6 +1193,22 @@ paths:
             schema: {type: object}
       responses:
         "200": {description: Updated}
+  /v1/dashboard/admin:
+    get:
+      tags: ["Staff: admin"]
+      summary: "Read live Admin Command Center metrics"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Read-only operational metrics}
+        "403": {description: Admin role required}
+  /v1/dashboard/support:
+    get:
+      tags: ["Staff: support"]
+      summary: "Read assigned Support workload and wallet balances"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Read-only support metrics}
+        "403": {description: Support role required}
   /v1/admin/tickets:
     get:
       tags: ["Staff: admin"]
