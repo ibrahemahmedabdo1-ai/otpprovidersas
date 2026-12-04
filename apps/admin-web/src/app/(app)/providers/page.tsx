@@ -16,7 +16,13 @@ export default function Providers() {
     if (r.ok && r.data) setRows(r.data); else { setRows([]); setErr(errorText(r)); }
   }, []);
   useEffect(() => { void load(); }, [load]);
-  async function check(id: string) {\n    setErr("");\n    const r = await api("POST", `/v1/admin/providers/${id}/check`, {});\n    if (!r.ok) setErr(errorText(r));\n    await load();\n  }\n  async function set(id: string, body: Record<string, unknown>) {
+  async function check(id: string) {
+    setErr("");
+    const r = await api("POST", `/v1/admin/providers/${id}/check`, {});
+    if (!r.ok) setErr(errorText(r));
+    await load();
+  }
+  async function set(id: string, body: Record<string, unknown>) {
     setErr("");
     const r = await api("POST", `/v1/admin/providers/${id}/set`, body);
     if (!r.ok) setErr(errorText(r));
