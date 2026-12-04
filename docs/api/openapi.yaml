@@ -55,6 +55,23 @@ paths:
         "202": {description: OK}
         "400": {description: Validation failed}
         "429": {description: Rate limited}
+  /v1/auth/resend-verification:
+    post:
+      tags: ["Auth"]
+      summary: "Resend customer email verification without revealing whether an account exists"
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string}
+      responses:
+        "202": {description: Accepted; response is identical for unknown, active, and pending addresses}
+        "429": {description: Rate limited}
   /v1/auth/verify-email:
     post:
       tags: ["Auth"]
