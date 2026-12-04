@@ -628,6 +628,7 @@ paths:
       responses:
         "200": {description: Notifications}
         "401": {description: Not signed in}
+  /v1/console/notifications/{id}/read:
     post:
       tags: ["Console"]
       summary: "Mark one of the current user's notifications as read"
