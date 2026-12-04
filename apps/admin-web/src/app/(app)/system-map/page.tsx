@@ -31,7 +31,7 @@ export default function SystemMapPage() {
     {err && <Alert>{err}</Alert>}
     {!data ? <Loading /> : <>
       <div className="grid">
-        <div className="stat big"><div className="stat-label">{ar ? "الحالة العامة" : "Overall status"}</div><div className="stat-value">{label(data.overall)}</div><div className="stat-hint">{ar ? "آخر فحص: " : "Checked: "}{fmtDate(data.checkedAt, locale)}</div></div>
+        <div className="stat big"><div className="stat-label">{ar ? "الحالة العامة" : "Overall status"}</div><div className="stat-value">{label(data.overall)}</div><div className="stat-hint">{ar ? "آخر فحص: " : "Checked: "}{fmtDate(data.checkedAt)}</div></div>
         <div className="stat"><div className="stat-label">{ar ? "سليم" : "Healthy"}</div><div className="stat-value">{data.counts.healthy}</div></div>
         <div className="stat"><div className="stat-label">{ar ? "تحذيرات" : "Warnings"}</div><div className="stat-value">{data.counts.warning}</div></div>
         <div className="stat"><div className="stat-label">{ar ? "حرج" : "Critical"}</div><div className="stat-value">{data.counts.critical}</div></div>
@@ -46,7 +46,7 @@ export default function SystemMapPage() {
           <p>{x.detail}</p>
           <p className="muted"><strong>{ar ? "التأثير: " : "Impact: "}</strong>{x.impact}</p>
           <p><strong>{ar ? "الإجراء: " : "Action: "}</strong>{x.action}</p>
-          <p className="muted">{ar ? "آخر فحص: " : "Last check: "}{fmtDate(x.lastCheckedAt, locale)}</p>
+          <p className="muted">{ar ? "آخر فحص: " : "Last check: "}{fmtDate(x.lastCheckedAt)}</p>
         </article>)}
       </div>
       <p className="hint">{ar ? "هذه الفحوصات لا تستبدل اختبار إرسال حقيقي، ولا تسمح بتفعيل واتساب تلقائيًا. يجب إثبات التسليم والفوترة بشكل مستقل." : "These checks do not replace a real delivery test and never automatically enable WhatsApp. Delivery receipts and billing must be proven separately."}</p>
