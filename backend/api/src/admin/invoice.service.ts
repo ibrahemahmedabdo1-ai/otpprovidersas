@@ -54,7 +54,8 @@ export class InvoiceService {
     const dueDate = typeof b.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.dueDate) ? b.dueDate : fail("dueDate","Enter a valid due date");
     if (dueDate < issueDate) fail("dueDate","Due date must be on or after issue date");
     if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > 50) fail("items","Add between 1 and 50 line items");
-    const rawItems = b.items as unknown[];\n    const items: Item[] = rawItems.map((raw: unknown, i: number) => {
+    const rawItems = b.items as unknown[];
+    const items: Item[] = rawItems.map((raw: unknown, i: number) => {
       const x=obj(raw), description=typeof x.description==="string" ? x.description.trim().slice(0,160) : "";
       if (description.length<2) fail("items",`Line ${i+1}: description is required`);
       if (typeof x.quantity!=="number" || !Number.isInteger(x.quantity) || x.quantity<1 || x.quantity>10000) fail("items",`Line ${i+1}: quantity must be 1–10000`);
