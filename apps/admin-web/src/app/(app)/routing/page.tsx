@@ -81,7 +81,7 @@ export default function ProjectRoutingPage() {
         <p>Choose which providers a project may use and set its provider order. Projects without explicit rules use the global provider priority.</p>
       </div>
       {err && <Alert>{err}</Alert>}
-      {notice && <Alert kind="success">{notice}</Alert>}
+      {notice && <Alert kind="ok">{notice}</Alert>}
       {!data ? (err ? null : <Loading />) : data.projects.length === 0 ? (
         <Empty title="No customer projects yet" />
       ) : (
