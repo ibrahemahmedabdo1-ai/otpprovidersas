@@ -86,22 +86,22 @@ export default function InvoicesPage(){
         {items.map((x,i)=><div className="row" key={i} style={{gap:".5rem",marginBottom:".5rem",flexWrap:"wrap"}}>
           <label className="field" style={{flex:"3 1 220px"}}><span>{t("inv.description")}</span><input value={x.description} maxLength={160} onChange={e=>patchLine(i,{description:e.target.value})} required/></label>
           <label className="field" style={{flex:"1 1 90px"}}><span>{t("inv.quantity")}</span><input type="number" min="1" max="10000" step="1" value={x.quantity} onChange={e=>patchLine(i,{quantity:e.target.value})} required/></label>
-          <label className="field" style={{flex:"1 1 130px"}}><span>Unit price ({currency})</span><input inputMode="decimal" value={x.unitPrice} onChange={e=>patchLine(i,{unitPrice:e.target.value})} placeholder="0.00" required/></label>
+          <label className="field" style={{flex:"1 1 130px"}}><span>{t("inv.unitPrice")} ({currency})</span><input inputMode="decimal" value={x.unitPrice} onChange={e=>patchLine(i,{unitPrice:e.target.value})} placeholder="0.00" required/></label>
           {items.length>1&&<button type="button" className="btn ghost small" onClick={()=>setItems(v=>v.filter((_,j)=>j!==i))}>{t("inv.remove")}</button>}
         </div>)}
         <button type="button" className="btn ghost small" onClick={()=>setItems(v=>[...v,{description:"",quantity:"1",unitPrice:""}])} disabled={items.length>=50}>{t("inv.addLine")}</button>
         <div className="row" style={{gap:"1rem",flexWrap:"wrap",marginTop:"1rem"}}>
-          <label className="field"><span>Discount ({currency})</span><input inputMode="decimal" value={discount} onChange={e=>setDiscount(e.target.value)}/></label>
-          <label className="field"><span>Tax (%)</span><input type="number" min="0" max="100" step="1" value={taxRate} onChange={e=>setTaxRate(e.target.value)}/></label>
+          <label className="field"><span>{t("inv.discount")} ({currency})</span><input inputMode="decimal" value={discount} onChange={e=>setDiscount(e.target.value)}/></label>
+          <label className="field"><span>{t("inv.tax")}</span><input type="number" min="0" max="100" step="1" value={taxRate} onChange={e=>setTaxRate(e.target.value)}/></label>
         </div>
         <label className="field"><span>{t("inv.notes")}</span><textarea rows={2} maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
-        <button className="btn" type="submit" disabled={busy||!customerId}>{busy?"{t("inv.saving")}":"Create draft invoice"}</button>
+        <button className="btn" type="submit" disabled={busy||!customerId}>{busy?t("inv.saving"):t("inv.createDraft")}</button>
       </form>}
     </section>
     <section className="card">
       <h2>{t("inv.register")}</h2>
-      {rows===null?<Loading/>:rows.length===0?<Empty title="{t("inv.noInvoices")}" body="{t("inv.first")}"/>:
-      <div className="tablewrap"><table><thead><tr><th>{t("inv.invoice")}</th><th>{t("inv.customer")}</th><th>Issued / Due</th><th>{t("inv.total")}</th><th>{t("inv.paid")}</th><th>{t("inv.balance")}</th><th>Status</th><th>{t("inv.actions")}</th></tr></thead>
+      {rows===null?<Loading/>:rows.length===0?<Empty title={t("inv.noInvoices")} body={t("inv.first")}/>:
+      <div className="tablewrap"><table><thead><tr><th>{t("inv.invoice")}</th><th>{t("inv.customer")}</th><th>{t("inv.issuedDue")}</th><th>{t("inv.total")}</th><th>{t("inv.paid")}</th><th>{t("inv.balance")}</th><th>Status</th><th>{t("inv.actions")}</th></tr></thead>
       <tbody>{rows.map(inv=><tr key={inv.id}>
         <td>{inv.invoiceNumber}<div className="muted">{inv.email}</div></td><td>{inv.organization}</td><td>{String(inv.issueDate).slice(0,10)} / {String(inv.dueDate).slice(0,10)}</td>
         <td>{amount(inv.totalMinor,inv.currency)}</td><td>{amount(inv.paidMinor,inv.currency)}</td><td>{amount(String(Number(inv.totalMinor)-Number(inv.paidMinor)),inv.currency)}</td>
