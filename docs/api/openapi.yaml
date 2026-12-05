@@ -782,6 +782,15 @@ paths:
         "200": {description: OK}
         "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "403": {description: Role not allowed, or MFA not completed}
+  /v1/admin/tickets/email-inbox:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List inbound support emails and matched ticket references"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+        "401": {description: Not signed in}
+        "403": {description: Admin role required, or MFA not completed}
   /v1/admin/tickets:
     get:
       tags: ["Staff: admin"]
