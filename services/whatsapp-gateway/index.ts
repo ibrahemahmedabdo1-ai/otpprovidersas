@@ -294,6 +294,11 @@ const server=Bun.serve({hostname:"0.0.0.0",port:Number(E.PORT||8080),async fetch
   if(req.method==="GET"&&p===base+"/qr.png"){const id=u.searchParams.get("deviceId")||"";const r=await sql`SELECT state,qr_data_url FROM wa_gateway_devices WHERE id=${id}::uuid`.catch(()=>[]);if(!r.length)return json({error:"not_found"},404);const data=String(r[0].qr_data_url||"");if(r[0].state!=="pairing"||!data.startsWith("data:image/png;base64,"))return json({error:"qr_not_available",state:r[0].state},409);const bytes=Buffer.from(data.slice("data:image/png;base64,".length),"base64");return new Response(bytes,{headers:{"content-type":"image/png","cache-control":"no-store, no-cache, must-revalidate","x-content-type-options":"nosniff","content-length":String(bytes.length)}})}
  }
  if(!auth(req))return json({error:"unauthorized"},401);
+ if(req.method==="GET"&&p==="/admin/pairing-link"){
+  const domain=String(E.RAILWAY_PUBLIC_DOMAIN||"").trim();
+  if(!domain||PAIR.length<24)return json({error:"pairing_link_not_configured"},503);
+  return json({url:"https://"+domain+base});
+ }
  if(req.method==="GET"&&p==="/admin/receipts"){const mid=String(u.searchParams.get("messageId")||"");if(!/^[A-Za-z0-9]{8,64}$/.test(mid))return json({error:"invalid_message_id"},400);return json(await sql`SELECT status,created_at FROM wa_message_receipts WHERE message_id=${mid} ORDER BY id`)}
  if(req.method==="GET"&&p==="/admin/devices")return json(await sql`SELECT id,label,state,routing_eligible,priority,last_activity_at,last_error,created_at FROM whatsapp_devices WHERE provider_id=${providerId}::uuid ORDER BY created_at`);
  if(req.method==="POST"&&p==="/admin/devices"){const b=await req.json().catch(()=>({})),label=String(b.label||"").trim();if(label.length<2||label.length>80)return json({error:"invalid_label"},400);const d=await sql`INSERT INTO wa_gateway_devices(label) VALUES(${label}) RETURNING id,label,state,created_at`;await sql`INSERT INTO whatsapp_devices(id,provider_id,label,state,routing_eligible) VALUES(${d[0].id}::uuid,${providerId}::uuid,${label},'disconnected',false) ON CONFLICT(id) DO NOTHING`;await start(String(d[0].id));return json(d[0],201)}

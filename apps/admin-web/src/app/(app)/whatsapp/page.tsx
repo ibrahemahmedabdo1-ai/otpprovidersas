@@ -7,29 +7,8 @@ import { useApp } from "../../../components/Providers";
 type Device = { id: string; label: string; state: string; routingEligible: boolean; lastActivityAt: string | null };
 type Job = { jobId: string; status: "queued" | "sending" | "accepted" | "failed" | "unknown"; messageId: string | null; error: string | null; note?: string };
 type Receipt = { messageId: string; events: { status: string; at: string }[] };
-const ERR: Record<string, string> = {
-  gateway_token_not_configured: "The API has no WA_GATEWAY_TOKEN yet. Add it in the API project settings.",
-  gateway_url_not_configured: "The WhatsApp provider has no gateway address configured.",
-  gateway_unreachable: "The WhatsApp gateway did not answer. Try again in a minute.",
-  recipient_not_allowlisted: "This number is not on the test allow-list.",
-  recipient_allowlist_not_configured: "Test sending is blocked until the Admin test-recipient allow-list is configured.",
-  rate_limited: "Too many test sends. Wait a few minutes.",
-  device_not_connected: "The selected device is not connected.",
-  whatsapp_route_unavailable: "No connected device is explicitly enabled for customer routing.",
-  admin_test_sending_disabled: "Test sending is switched off on the gateway.",
-  receipts_endpoint_not_deployed: "The gateway has not been updated to record delivery receipts yet.",
-  validation_failed: "Check the number, device and message (1-200 characters).",
-  forbidden: "Only Admin and Super Admin can use this page.",
-  gateway_did_not_start: "The gateway never started this send, so nothing was sent. You can try again.",
-  gateway_restarted: "The gateway restarted while sending. The message may have been sent; do not resend, check the phone and receipts.",
-  sending_outcome_unknown: "No result came back. The message may have been sent; do not resend, check the phone and receipts.",
-  send_outcome_unknown: "WhatsApp did not confirm the send. The message may have been sent; do not resend, check the phone and receipts.",
-  provider_message_id_missing: "WhatsApp gave no message id. The message may have been sent; do not resend.",
-  recipient_not_registered_on_whatsapp: "That number is not registered on WhatsApp.",
-  whatsapp_recipient_lookup_failed: "Could not look up the recipient on WhatsApp. Nothing was sent.",
-  signal_session_refresh_failed: "Could not refresh the secure session with the recipient. Nothing was sent.",
-  recipient_not_allowlisted_or_invalid: "The gateway refused this recipient.",
-};
+const ERR: Record<string, string> = {};
+
 
 export default function WhatsAppPage() {
   const { user } = useApp();
@@ -37,12 +16,21 @@ export default function WhatsAppPage() {
   const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
   const [deviceId, setDeviceId] = useState(""); const [to, setTo] = useState(""); const [text, setText] = useState("OTPProvider test message");
   const [rc, setRc] = useState<Receipt | null>(null);
+  const [pairingUrl, setPairingUrl] = useState("");
+  const [pairingBusy, setPairingBusy] = useState(false);
   const load = useCallback(async () => {
     const r = await api<Device[]>("GET", "/v1/admin/whatsapp/devices");
     if (r.ok && r.data) { setDevices(r.data); setErr(""); if (!deviceId && r.data[0]) setDeviceId(r.data[0].id); }
     else { setDevices([]); setErr(ERR[(r.data as unknown as { error?: string })?.error ?? ""] ?? "Could not load devices."); }
   }, [deviceId]);
   useEffect(() => { void load(); }, [load]);
+  async function getPairingLink() {
+    setPairingBusy(true); setErr(""); setMsg(""); setPairingUrl("");
+    const r = await api<{ url: string }>("GET", "/v1/admin/whatsapp/pairing-link");
+    setPairingBusy(false);
+    if (r.ok && r.data?.url) setPairingUrl(r.data.url);
+    else setErr(ERR[(r.data as unknown as { error?: string })?.error ?? ""] ?? "Could not create the secure WhatsApp pairing link. Check the gateway token and pairing configuration.");
+  }
   async function setRouting(d: Device) {
     setErr(""); setMsg("");
     const r = await api<{ routingEligible: boolean }>("PATCH", "/v1/admin/whatsapp/devices/" + encodeURIComponent(d.id) + "/routing", { enabled: !d.routingEligible });
@@ -101,7 +89,8 @@ export default function WhatsAppPage() {
   }
   return (
     <>
-      <div className="pagehead"><h1>WhatsApp</h1><p>Linked devices and admin test sends to allow-listed numbers only. Customer sending stays disabled until delivery receipts and billing are verified.</p></div>
+      <div className="pagehead"><h1>WhatsApp</h1><p>Link the WhatsApp device, inspect connection health, run allow-listed admin tests and verify delivery receipts. Customer sending stays disabled until delivery receipts and billing are verified.</p></div>
+      {user?.role === "super_admin" && <section className="card"><h2>Link / pair WhatsApp device</h2><p className="hint">Generate the protected pairing page, then scan its QR code from WhatsApp → Linked devices → Link a device. The link is secret; share it only with trusted admins.</p><button type="button" className="btn" disabled={pairingBusy} onClick={() => void getPairingLink()}>{pairingBusy ? "Preparing link…" : "Open WhatsApp pairing page"}</button>{pairingUrl && <p><a href={pairingUrl} target="_blank" rel="noreferrer">Open secure WhatsApp QR pairing page</a></p>}</section>}
       {err && <Alert kind="error">{err}</Alert>}
       {msg && <Alert kind="ok">{msg}</Alert>}
       {devices === null ? <Loading /> : devices.length === 0 ? <Empty title="No devices" body="No linked device was returned by the gateway." /> : (

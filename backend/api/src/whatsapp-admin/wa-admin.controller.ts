@@ -7,6 +7,7 @@ import { WhatsAppAdminService } from "./wa-admin.service";
 @UseGuards(AuthGuard)
 export class WhatsAppAdminController {
   constructor(private readonly wa: WhatsAppAdminService) {}
+  @Get("pairing-link") pairingLink(@Req() req: AuthedRequest) { return this.wa.pairingLink(req.auth!); }
   @Get("devices") devices(@Req() req: AuthedRequest) { return this.wa.devices(req.auth!); }
   @Patch("devices/:deviceId/routing") setRouting(@Param("deviceId") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.wa.setRouting(req.auth!, id, body, req.ip); }
   @Post("test-send") @HttpCode(202) testSend(@Body() body: unknown, @Req() req: AuthedRequest) { return this.wa.testSend(req.auth!, body, req.ip); }
