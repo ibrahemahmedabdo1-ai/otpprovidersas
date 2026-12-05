@@ -1258,6 +1258,29 @@ paths:
       security: [{sessionCookie: []}, {bearerSession: []}]
       responses:
         "200": {description: OK}
+  /v1/admin/routing:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List projects, providers, and per-project routing rules"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Routing matrix; no provider secrets are returned}
+        "403": {description: Admin role required}
+  /v1/admin/projects/{id}/routing:
+    post:
+      tags: ["Staff: admin"]
+      summary: "Set project-specific provider routing rules (Super Admin)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [channel, routes], properties: {channel: {type: string, enum: [email, whatsapp]}, routes: {type: array, maxItems: 20, items: {type: object, required: [providerId, enabled, priority, weight]}}}}
+      responses:
+        "200": {description: Routing rules saved; empty routes restore global routing}
+        "403": {description: Super Admin only}
   /v1/admin/providers/{id}/check:
     post:
       tags: ["Staff: admin"]
