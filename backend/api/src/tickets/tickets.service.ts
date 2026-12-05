@@ -137,7 +137,7 @@ export class TicketsService {
     const address = fromRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? "";
     if (!address) return { ok: true, ignored: true };
     const subject = (typeof mail.subject === "string" ? mail.subject : typeof data.email?.subject === "string" ? data.email.subject : typeof data.subject === "string" ? data.subject : "Support request").trim().slice(0,150) || "Support request";
-    const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? mail.html.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">") : "";
+    const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? mail.html.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi," ").replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">") : "";
     const body = rawText.replace(/\u0000/g,"").trim().slice(0,5000) || "(No readable message body)";
     return this.db.tx(async (c) => {
       const claimed = await c.query(
