@@ -1420,3 +1420,93 @@ paths:
         "200": {description: OK}
         "401": {description: Not signed in}
         "403": {description: Role not allowed, or MFA not completed}
+
+  /v1/admin/invoices/customers:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List active customer organizations for invoice creation"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Customer organization IDs, names and registered email addresses}
+        "403": {description: Admin or Super Admin only}
+  /v1/admin/invoices:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List recent customer invoices and outstanding balances"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Invoice register}
+        "403": {description: Admin or Super Admin only}
+    post:
+      tags: ["Staff: admin"]
+      summary: "Create a draft invoice; does not change wallet balances"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organizationId, currency, dueDate, items]
+              properties:
+                organizationId: {type: string, format: uuid}
+                currency: {type: string, enum: [USD, EUR, EGP, AED, GBP]}
+                issueDate: {type: string, format: date}
+                dueDate: {type: string, format: date}
+                items: {type: array, minItems: 1, maxItems: 50}
+                discount: {type: string}
+                taxRate: {type: integer, minimum: 0, maximum: 100}
+                notes: {type: string, maxLength: 1000}
+      responses:
+        "201": {description: Draft invoice created}
+        "403": {description: Admin or Super Admin only}
+  /v1/admin/invoices/{id}/send:
+    post:
+      tags: ["Staff: admin"]
+      summary: "Email an invoice to the customer's registered email address through Resend"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Invoice email accepted by Resend}
+        "403": {description: Admin or Super Admin only}
+        "409": {description: Invoice is not sendable or email is not configured}
+  /v1/admin/invoices/{id}/payments:
+    post:
+      tags: ["Staff: admin"]
+      summary: "Record a verified partial or full invoice payment (Super Admin only); never credits wallet"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, method, note]
+              properties:
+                amount: {type: string}
+                method: {type: string, enum: [bank_transfer, cash, card, other]}
+                reference: {type: string}
+                note: {type: string, minLength: 5, maxLength: 500}
+      responses:
+        "200": {description: Payment recorded and invoice balance updated}
+        "403": {description: Super Admin only}
+        "409": {description: Invoice cannot accept payment}
+  /v1/admin/invoices/{id}/cancel:
+    post:
+      tags: ["Staff: admin"]
+      summary: "Cancel an unpaid invoice (Super Admin only; preserves audit history)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 5, maxLength: 500}}}
+      responses:
+        "200": {description: Invoice cancelled}
+        "403": {description: Super Admin only}
+        "409": {description: Invoice has payments and cannot be cancelled}
