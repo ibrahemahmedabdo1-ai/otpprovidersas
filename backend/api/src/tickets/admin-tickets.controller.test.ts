@@ -14,6 +14,6 @@ test("admin inbox exposes all support tickets through the admin route", async ()
 
 test("customer and support roles cannot use the admin inbox route", async () => {
   const controller = new AdminTicketsController({ staffList: async () => [] } as never);
-  await assert.rejects(() => controller.list({ auth: { role: "support_staff" } } as never), (e: unknown) => e instanceof ForbiddenException);
-  await assert.rejects(() => controller.list({ auth: { role: "customer" } } as never), (e: unknown) => e instanceof ForbiddenException);
+  assert.throws(() => controller.list({ auth: { role: "support_staff" } } as never), (e: unknown) => e instanceof ForbiddenException);
+  assert.throws(() => controller.list({ auth: { role: "customer" } } as never), (e: unknown) => e instanceof ForbiddenException);
 });
