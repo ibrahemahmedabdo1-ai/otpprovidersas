@@ -18,6 +18,17 @@ export class WhatsAppAdminService {
   fetchImpl: Fetch = realFetch;
   constructor(private readonly db: DbService) {}
 
+  /** Super Admin only: return the secret-path pairing page without exposing the pairing key itself. */
+  async pairingLink(ctx: AuthContext) {
+    if (ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });
+    const r = await this.gateway("/admin/pairing-link", "GET");
+    const url = typeof r.data.url === "string" ? r.data.url : "";
+    if (r.status !== 200 || !/^https:\\/\\/[a-z0-9.-]+\\.up\\.railway\\.app\\/pair\\/[A-Za-z0-9_-]{24,}$/i.test(url)) {
+      throw new ServiceUnavailableException({ error: "pairing_link_not_configured" });
+    }
+    return { url };
+  }
+
   /** Read-only size monitoring of the gateway session store. Sizes only; no values and no key ids. */
   async kvHealth(ctx: AuthContext) {
     this.staff(ctx);
