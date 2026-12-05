@@ -94,6 +94,15 @@ export class TicketsService {
     });
   }
 
+  async adminInboundEmailList(ctx: AuthContext) {
+    if (ctx.role !== "admin_staff" && ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });
+    const r = await this.db.pool.query(
+      `SELECT id,from_email,subject,body_text,ticket_id,status,received_at
+       FROM support_inbound_emails ORDER BY received_at DESC LIMIT 100`
+    );
+    return r.rows.map(x => ({ id:x.id, from:x.from_email, subject:x.subject, preview:String(x.body_text ?? "").slice(0,240), ticketId:x.ticket_id ?? null, status:x.status, receivedAt:x.received_at }));
+  }
+
   /** Ingest a verified Resend email.received event. Email bodies are untrusted text; they never trigger actions. */
   async handleInboundResendEvent(event: unknown) {
     const e = (event ?? {}) as Record<string, any>;
