@@ -522,6 +522,15 @@ paths:
         "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "403": {description: Only support staff, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "409": {description: Deposit not open, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /v1/admin/whatsapp/pairing-link:
+    get:
+      tags: ["Admin"]
+      summary: "Super Admin only: return the protected WhatsApp QR pairing page URL"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Secure pairing page URL}
+        "403": {description: Super Admin only}
+        "503": {description: Gateway or pairing page not configured}
   /v1/admin/whatsapp/devices:
     get:
       tags: ["Admin"]
