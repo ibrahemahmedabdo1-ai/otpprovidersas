@@ -70,7 +70,7 @@ const en = {
   "pr.disable": "Disable",
   "pr.enable": "Enable",
   "pr.endMaintenance": "End maintenance",
-  "pr.maintenance": "Maintenance",
+  "pr.maintenance": "الصيانة",
   "pr.superOnly": "Super Admin only",
   "ot.title": "OTP template approvals",
   "ot.sub": "Review customer-created OTP templates before they can be used for live delivery.",
