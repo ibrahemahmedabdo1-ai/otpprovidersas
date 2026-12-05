@@ -39,7 +39,7 @@ export default function Providers() {
             <tr key={p.id}>
               <td>{p.key}</td><td>{p.channel}</td><td>{p.priority}</td><td>{p.weight}</td>
               <td>{p.credentialsConfigured === null ? t("pr.external") : p.credentialsConfigured ? <span className="chip ok">{t("pr.configured")}</span> : <span className="chip bad">{t("pr.missing")}</span>}</td>
-              <td><span className={`chip ${p.health === "healthy" || p.health === "ok" ? "ok" : p.health === "degraded" ? "warn" : "bad"}`}>{p.health}</span></td>
+              <td><span className={`chip ${p.health === "healthy" || p.health === "ok" ? "ok" : p.health === "degraded" ? "warn" : "bad"}`}>{p.health === "healthy" || p.health === "ok" ? t("rt.enabled") : p.health === "degraded" ? t("rt.maintenance") : t("rt.disabled")}</span></td>
               <td>{p.successRate === null ? "—" : `${(p.successRate * 100).toFixed(1)}%`}</td>
               <td>{p.checkedAt ? new Date(p.checkedAt).toLocaleString() : t("pr.never")}</td>
               <td><span className={`chip ${p.enabled && !p.maintenance ? "ok" : p.maintenance ? "warn" : "bad"}`}>{p.maintenance ? t("pr.maintenance") : p.enabled ? t("pr.enable") : t("pr.disable")}</span></td>
