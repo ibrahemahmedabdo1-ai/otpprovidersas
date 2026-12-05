@@ -74,7 +74,7 @@ export class OtpTemplatesService {
         await q.query("UPDATE otp_message_templates SET is_default=false,updated_at=now() WHERE project_id=$1 AND channel=$2 AND locale=$3 AND is_default=true",[t.project_id,t.channel,t.locale]);
       }
       const updated=await q.query(`UPDATE otp_message_templates SET status=$2,reviewed_by=$3,review_note=NULLIF($4,''),approved_at=CASE WHEN $2='approved' THEN now() ELSE NULL END,is_default=($2='approved'),updated_at=now() WHERE id=$1::uuid RETURNING id,status,version,is_default AS "isDefault"`,[idRaw,decision==="approve"?"approved":"rejected",c.userId,note]);
-      await writeAudit(q,{actorId:c.userId,action:`otp_template.${decision}d`,subjectType:"otp_template",subjectId:idRaw,ip:ip??null,meta:{note,version:t.version}});
+      await writeAudit(q,{actorId:c.userId,action:decision==="approve"?"otp_template.approved":"otp_template.rejected",subjectType:"otp_template",subjectId:idRaw,ip:ip??null,meta:{note,version:t.version}});
       return updated.rows[0];
     });
   }
