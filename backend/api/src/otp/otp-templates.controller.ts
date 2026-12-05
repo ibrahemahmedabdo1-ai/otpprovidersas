@@ -8,6 +8,7 @@ export class CustomerOtpTemplatesController {
   constructor(private readonly s:OtpTemplatesService) {}
   @Get() list(@Req() r:AuthedRequest,@Query("projectId") p:string) { return this.s.customerList(r.auth!,p); }
   @Post() @HttpCode(201) create(@Req() r:AuthedRequest,@Body() b:unknown) { return this.s.customerCreate(r.auth!,b); }
+  @Post(":id/default") @HttpCode(200) setDefault(@Req() r:AuthedRequest,@Param("id") id:string) { return this.s.setDefault(r.auth!,id,r.ip); }
 }
 @Controller("v1/admin/otp-templates")
 @UseGuards(AuthGuard)
