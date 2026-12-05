@@ -782,6 +782,17 @@ paths:
         "200": {description: OK}
         "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "403": {description: Role not allowed, or MFA not completed}
+  /v1/admin/tickets:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List support tickets for admin oversight"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string, enum: [open, pending_customer, escalated, resolved, closed]}}
+      responses:
+        "200": {description: OK}
+        "401": {description: Not signed in}
+        "403": {description: Admin role required, or MFA not completed}
   /v1/support/tickets:
     get:
       tags: ["Staff: support"]
