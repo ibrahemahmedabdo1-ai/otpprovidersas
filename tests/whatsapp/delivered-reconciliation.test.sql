@@ -80,7 +80,7 @@ BEGIN
   INSERT INTO wallets(organization_id) VALUES (v_org) RETURNING id INTO v_wallet;
   INSERT INTO projects(organization_id,name) VALUES (v_org,'WA Charge Idempotency') RETURNING id INTO v_project;
   INSERT INTO providers(key,channel,kind) VALUES ('wa_charge_idem_test','whatsapp','PERSONAL_LINKED_DEVICE') RETURNING id INTO v_provider;
-  PERFORM post_ledger_entry(v_wallet,'credit','paid',500,'wa-charge-idem-seed');
+  PERFORM post_ledger_entry(v_wallet,'deposit','paid',500,'wa-charge-idem-seed');
   INSERT INTO otp_requests(project_id,wallet_id,mode,channel,recipient_hash,recipient_encrypted,code_hash,max_attempts,expires_at,correlation_id)
     VALUES(v_project,v_wallet,'live','whatsapp','h','e','c',5,now()+interval '5 minutes','wa-charge-idem') RETURNING id INTO v_request;
   INSERT INTO otp_deliveries(otp_request_id,provider_id,status) VALUES(v_request,v_provider,'delivered') RETURNING id INTO v_delivery;
