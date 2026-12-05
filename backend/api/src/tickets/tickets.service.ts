@@ -3,6 +3,28 @@ import { DbService } from "../db.service";
 import type { AuthContext } from "../auth/auth.service";
 import { isUuid } from "../auth/validators";
 import { writeAudit } from "../common/audit";
+function plainTextFromHtml(source:string):string {
+  let html=source;
+  for (const tag of ["script","style"]) {
+    const lower=html.toLowerCase(), open="<"+tag, close="</"+tag+">";
+    let cursor=0, out="";
+    while(cursor<html.length) {
+      const start=lower.indexOf(open,cursor);
+      if(start<0){out+=html.slice(cursor);break;}
+      out+=html.slice(cursor,start);
+      const openEnd=html.indexOf(">",start);
+      if(openEnd<0)break;
+      const end=lower.indexOf(close,openEnd+1);
+      if(end<0)break;
+      cursor=end+close.length;
+    }
+    html=out;
+  }
+  let out="",inside=false;
+  for(const ch of html){if(ch==="<"){inside=true;continue;}if(ch===">"){inside=false;out+=" ";continue;}if(!inside)out+=ch;}
+  return out.replaceAll("&nbsp;"," ").replaceAll("&amp;","&").replaceAll("&lt;","<").replaceAll("&gt;",">");
+}
+
 import { cleanIp } from "../common/ip";
 
 export const TICKET_STATUSES = ["open", "pending_customer", "escalated", "resolved", "closed"] as const;
@@ -137,7 +159,7 @@ export class TicketsService {
     const address = fromRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? "";
     if (!address) return { ok: true, ignored: true };
     const subject = (typeof mail.subject === "string" ? mail.subject : typeof data.email?.subject === "string" ? data.email.subject : typeof data.subject === "string" ? data.subject : "Support request").trim().slice(0,150) || "Support request";
-    const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? mail.html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">") : "";
+    const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? plainTextFromHtml(mail.html) : "";
     const body = rawText.replace(/\u0000/g,"").trim().slice(0,5000) || "(No readable message body)";
     return this.db.tx(async (c) => {
       const claimed = await c.query(
