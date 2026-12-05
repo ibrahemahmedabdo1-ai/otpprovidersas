@@ -425,6 +425,7 @@ export class LiveOtpDeliveryService {
   }
 
   async resend(k: ApiKeyContext, id: string, ip?: string) {
+    if (!isEmailCustomerSendEnabled(process.env)) throw new ForbiddenException({ error: "channel_not_live" });
     this.credentials();
     const result = await this.db.pool.query(
       `SELECT r.*,d.status AS last_delivery_status,d.attempt_no,p.id AS provider_id,p.cost_micro_usd,pr.id AS price_id,pr.unit_price_micro_usd
