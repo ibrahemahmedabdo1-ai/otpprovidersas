@@ -28,7 +28,7 @@ const BUILT_INS: Record<string, Record<"email" | "whatsapp", OtpTemplateText>> =
 };
 
 export function builtInOtpTemplate(channel: "email" | "whatsapp", locale: string): OtpTemplateText {
-  return BUILT_INS[locale]?.[channel] ?? BUILT_INS.en[channel];
+  return BUILT_INS[locale]?.[channel] ?? BUILT_INS.en![channel];
 }
 
 export function renderOtpTemplate(source: OtpTemplateText, code: string, ttlSeconds: number): OtpTemplateText {
