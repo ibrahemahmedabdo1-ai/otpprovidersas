@@ -1,7 +1,8 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { api, type Me } from "../lib/api";
 import { dirOf, isLocale, translate, type Key, type Locale } from "../i18n";
+import { translateStatic } from "../i18n/auto-text";
 
 type Ctx = {
   user: Me | null | undefined; refresh: () => Promise<void>; signOut: () => Promise<void>;
@@ -36,5 +37,32 @@ export function Providers({ children }: { children: ReactNode }) {
   const t = useCallback((key: Key, vars?: Record<string, string | number>) => translate(locale, key, vars), [locale]);
   const signOut = useCallback(async () => { await api("POST", "/v1/auth/logout"); setUser(null); window.location.assign("/login"); }, []);
   const value = useMemo(() => ({ user, refresh, signOut, locale, setLocale, t }), [user, refresh, signOut, locale, setLocale, t]);
-  return <C.Provider value={value}>{children}</C.Provider>;
+  return <C.Provider value={value}><AutoTranslate locale={locale}>{children}</AutoTranslate></C.Provider>;
+}
+
+
+/** Translates literal page text and common accessibility/form labels without touching user data or code samples. */
+function autoTranslateNode(node: ReactNode, locale: Locale): ReactNode {
+  if (typeof node === "string") {
+    const trimmed = node.trim();
+    if (!trimmed) return node;
+    const leading = node.match(/^\s*/)?.[0] ?? "";
+    const trailing = node.match(/\s*$/)?.[0] ?? "";
+    return leading + translateStatic(locale, trimmed) + trailing;
+  }
+  if (Array.isArray(node)) return node.map((child) => autoTranslateNode(child, locale));
+  if (!isValidElement(node)) return node;
+  const tag = typeof node.type === "string" ? node.type : "";
+  if (["pre", "code", "script", "style", "textarea"].includes(tag)) return node;
+  const props = { ...(node.props as Record<string, unknown>) };
+  for (const key of ["placeholder", "title", "aria-label", "label", "body", "description", "helperText", "emptyLabel"]) {
+    const value = props[key];
+    if (typeof value === "string") props[key] = translateStatic(locale, value);
+  }
+  if (props.children !== undefined) props.children = autoTranslateNode(props.children as ReactNode, locale);
+  return cloneElement(node as ReactElement<Record<string, unknown>>, props);
+}
+
+function AutoTranslate({ locale, children }: { locale: Locale; children: ReactNode }) {
+  return <>{autoTranslateNode(children, locale)}</>;
 }
