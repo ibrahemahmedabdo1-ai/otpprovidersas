@@ -33,7 +33,7 @@ test("admin template queues support pending, approved and rejected filters", asy
     const { service, statements } = makeService();
     const result = await service.adminList(staff, status);
     assert.deepEqual(result, []);
-    assert.equal(statements[0].values[0], status);
+    assert.equal(statements[0]?.values[0], status);
   }
 });
 
@@ -67,5 +67,5 @@ test("a reviewed template cannot be approved or rejected again", async () => {
 test("only approved default templates can be selected for live delivery", async () => {
   const { service, statements } = makeService();
   await service.approved("33333333-3333-4333-8333-333333333333", "email", "en");
-  assert.match(statements[0].sql, /status='approved' AND is_default=true/);
+  assert.match(statements[0]?.sql ?? "", /status='approved' AND is_default=true/);
 });
