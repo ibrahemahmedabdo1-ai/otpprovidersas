@@ -165,7 +165,7 @@ export class TicketsService {
     });
   }
 
-  /** Persist Resend delivery receipts for customer-visible support replies. */
+  /** Persist Resend delivery receipts for customer-visible support replies. Inbox-originated replies use the original support@ thread. */
   async handleOutboundResendEvent(event:unknown) {
     const e=(event??{}) as Record<string,any>,data=(e.data??{}) as Record<string,any>;
     const id=typeof data.email_id==="string"?data.email_id:"";
