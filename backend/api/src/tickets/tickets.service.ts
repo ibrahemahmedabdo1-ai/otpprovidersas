@@ -135,7 +135,7 @@ export class TicketsService {
     const id = this.id(ticketId);
     const message = text((body as { body?: unknown } | null)?.body, 1, 5000, "body");
     const identity = ctx.role === "support_staff" ? "support" : "admin";
-    return this.db.tx(async (c) => {
+    const result = await this.db.tx(async (c) => {
       const t = await c.query("SELECT status, assignee_id FROM tickets WHERE id = $1::uuid AND ($2::boolean = false OR assignee_id IS NULL OR assignee_id = $3::uuid) FOR UPDATE", [id, ctx.role === "support_staff", ctx.userId]);
       if (!t.rows[0]) throw new NotFoundException({ error: "not_found" });
       if (ctx.role === "support_staff" && !t.rows[0].assignee_id) await c.query("UPDATE tickets SET assignee_id = $2::uuid WHERE id = $1::uuid AND assignee_id IS NULL", [id, ctx.userId]);
@@ -147,6 +147,27 @@ export class TicketsService {
       await writeAudit(c, { actorId: ctx.userId, action: internal ? "ticket.internal_note" : "ticket.staff_reply", subjectType: "ticket", subjectId: id, ip: cleanIp(ip) });
       return { ok: true, id: ins.rows[0].id as string };
     });
+    if (!internal) {
+      const recipient = await this.db.pool.query(
+        `SELECT u.email,t.subject FROM tickets t JOIN users u ON u.id=t.created_by WHERE t.id=$1::uuid`,
+        [id]
+      );
+      const email = process.env.RESEND_API_KEY ?? "", from = process.env.EMAIL_FROM ?? "";
+      if (recipient.rows[0]?.email && email && from) {
+        const safe = (v: string) => v.replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch] ?? ch));
+        const bodyText = message;
+        const htmlBody = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>OTPProvider Support</h2><p>Our team replied to your request: <strong>${safe(String(recipient.rows[0].subject))}</strong></p><p style="white-space:pre-wrap">${safe(message)}</p><p>Reply to this email to continue the conversation.</p></div>`;
+        try {
+          const sent = await fetch("https://api.resend.com/emails", {
+            method: "POST", headers: { authorization: `Bearer ${email}`, "content-type": "application/json" },
+            body: JSON.stringify({ from, to: [recipient.rows[0].email], subject: `Re: ${String(recipient.rows[0].subject).slice(0,150)}`, text: bodyText, html: htmlBody }),
+            signal: AbortSignal.timeout(12000),
+          });
+          if (!sent.ok) console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ status: sent.status, ticketId: id }));
+        } catch { console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ reason: "request_error", ticketId: id })); }
+      }
+    }
+    return result;
   }
 
   async assignToMe(ctx: AuthContext, ticketId: string, ip: string | undefined) {
