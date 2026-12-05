@@ -74,6 +74,16 @@ const en = {
   "pr.endMaintenance": "End maintenance",
   "pr.maintenance": "Maintenance",
   "pr.superOnly": "Super Admin only",
+  "ot.title": "OTP template approvals",
+  "ot.sub": "Review customer-created OTP templates before they can be used for live delivery.",
+  "ot.pending": "Pending",
+  "ot.approved": "Approved",
+  "ot.rejected": "Rejected",
+  "ot.empty": "No templates in this queue.",
+  "ot.subject": "Subject",
+  "ot.note": "Review note",
+  "ot.approve": "Approve",
+  "ot.reject": "Reject",
 } as const;
 export type Key = keyof typeof en;
 
@@ -144,6 +154,16 @@ const ar: Partial<Record<Key, string>> = {
   "pr.endMaintenance": "End maintenance",
   "pr.maintenance": "Maintenance",
   "pr.superOnly": "Super Admin only",
+  "ot.title": "اعتماد قوالب OTP",
+  "ot.sub": "راجع قوالب العملاء قبل السماح باستخدامها في الإرسال الفعلي.",
+  "ot.pending": "قيد المراجعة",
+  "ot.approved": "معتمدة",
+  "ot.rejected": "مرفوضة",
+  "ot.empty": "لا توجد قوالب في هذه القائمة.",
+  "ot.subject": "الموضوع",
+  "ot.note": "ملاحظة المراجعة",
+  "ot.approve": "اعتماد",
+  "ot.reject": "رفض",
 };
 const ru: Partial<Record<Key, string>> = {
   "nav.overview": "Обзор", "nav.deposits": "Пополнения", "nav.users": "Пользователи", "nav.organizations": "Организации", "nav.pricing": "Цены", "nav.coupons": "Купоны",
@@ -212,6 +232,16 @@ const ru: Partial<Record<Key, string>> = {
   "pr.endMaintenance": "Завершить обслуживание",
   "pr.maintenance": "Обслуживание",
   "pr.superOnly": "Только суперадминистратор",
+  "ot.title": "Проверка шаблонов OTP",
+  "ot.sub": "Проверяйте шаблоны клиентов до их использования в реальной отправке.",
+  "ot.pending": "Ожидают",
+  "ot.approved": "Одобрены",
+  "ot.rejected": "Отклонены",
+  "ot.empty": "В этой очереди нет шаблонов.",
+  "ot.subject": "Тема",
+  "ot.note": "Примечание",
+  "ot.approve": "Одобрить",
+  "ot.reject": "Отклонить",
 };
 const es: Partial<Record<Key, string>> = {
   "nav.overview": "Resumen", "nav.deposits": "Depósitos", "nav.users": "Usuarios", "nav.organizations": "Organizaciones", "nav.pricing": "Precios", "nav.coupons": "Cupones",
@@ -281,6 +311,16 @@ const es: Partial<Record<Key, string>> = {
   "pr.endMaintenance": "Finalizar mantenimiento",
   "pr.maintenance": "Mantenimiento",
   "pr.superOnly": "Solo superadministrador",
+  "ot.title": "Aprobación de plantillas OTP",
+  "ot.sub": "Revisa las plantillas de clientes antes de permitir su uso en envíos reales.",
+  "ot.pending": "Pendientes",
+  "ot.approved": "Aprobadas",
+  "ot.rejected": "Rechazadas",
+  "ot.empty": "No hay plantillas en esta cola.",
+  "ot.subject": "Asunto",
+  "ot.note": "Nota de revisión",
+  "ot.approve": "Aprobar",
+  "ot.reject": "Rechazar",
 };
 const de: Partial<Record<Key, string>> = {
   "nav.overview": "Übersicht", "nav.deposits": "Einzahlungen", "nav.users": "Benutzer", "nav.organizations": "Organisationen", "nav.pricing": "Preise", "nav.coupons": "Gutscheine",
@@ -350,6 +390,16 @@ const de: Partial<Record<Key, string>> = {
   "pr.endMaintenance": "Wartung beenden",
   "pr.maintenance": "Wartung",
   "pr.superOnly": "Nur Super-Admin",
+  "ot.title": "OTP-Vorlagenfreigabe",
+  "ot.sub": "Kundenvorlagen vor der Verwendung im Live-Versand prüfen.",
+  "ot.pending": "Ausstehend",
+  "ot.approved": "Genehmigt",
+  "ot.rejected": "Abgelehnt",
+  "ot.empty": "Keine Vorlagen in dieser Liste.",
+  "ot.subject": "Betreff",
+  "ot.note": "Prüfhinweis",
+  "ot.approve": "Freigeben",
+  "ot.reject": "Ablehnen",
 };
 const zh: Partial<Record<Key, string>> = {
   "nav.overview": "概览", "nav.deposits": "充值", "nav.users": "用户", "nav.organizations": "组织", "nav.pricing": "价格", "nav.coupons": "优惠券",
@@ -419,6 +469,16 @@ const zh: Partial<Record<Key, string>> = {
   "pr.endMaintenance": "结束维护",
   "pr.maintenance": "维护",
   "pr.superOnly": "仅限超级管理员",
+  "ot.title": "OTP 模板审批",
+  "ot.sub": "客户创建的 OTP 模板须审核后才能用于实际发送。",
+  "ot.pending": "待审核",
+  "ot.approved": "已批准",
+  "ot.rejected": "已拒绝",
+  "ot.empty": "此队列中没有模板。",
+  "ot.subject": "主题",
+  "ot.note": "审核备注",
+  "ot.approve": "批准",
+  "ot.reject": "拒绝",
 };
 const dicts: Record<Locale, Partial<Record<Key, string>>> = { en, ar, ru, es, de, zh };
 
