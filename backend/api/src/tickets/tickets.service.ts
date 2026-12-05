@@ -104,11 +104,11 @@ export class TicketsService {
   }
 
   /** Ingest a verified Resend email.received event. Email bodies are untrusted text; they never trigger actions. */
-  async handleInboundResendEvent(event: unknown) {
+  async handleInboundResendEvent(event: unknown, webhookEventId?: string) {
     const e = (event ?? {}) as Record<string, any>;
     const data = (e.data ?? {}) as Record<string, any>;
     const emailId = typeof data.email_id === "string" ? data.email_id : "";
-    const eventId = typeof e.id === "string" ? e.id : "";
+    const eventId = typeof webhookEventId === "string" ? webhookEventId : typeof e.id === "string" ? e.id : "";
     if (!emailId || !eventId || !/^[A-Za-z0-9_-]{6,160}$/.test(emailId) || !/^[A-Za-z0-9_-]{6,160}$/.test(eventId)) {
       return { ok: true, ignored: true };
     }
@@ -119,6 +119,10 @@ export class TicketsService {
     }) as unknown as { ok: boolean; json(): Promise<unknown> };
     if (!response.ok) throw new ServiceUnavailableException({ error: "inbound_email_fetch_failed" });
     const mail = await response.json() as Record<string, any>;
+    const toRaw = Array.isArray(mail.to) ? mail.to.join(",") : typeof mail.to === "string" ? mail.to : Array.isArray(data.to) ? data.to.join(",") : typeof data.to === "string" ? data.to : "";
+    const recipients = toRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi)?.map((x:string)=>x.toLowerCase()) ?? [];
+    // This handler owns only the public support address; other aliases on the same receiving domain are not support tickets.
+    if (!recipients.includes("support@otpprovider.com")) return { ok: true, ignored: true, reason: "not_support_recipient" };
     const fromRaw = typeof mail.from === "string" ? mail.from : (typeof data.from === "string" ? data.from : "");
     const address = fromRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? "";
     if (!address) return { ok: true, ignored: true };
