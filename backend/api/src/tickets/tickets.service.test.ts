@@ -49,7 +49,7 @@ test("Resend support inbox event uses Svix ID and fetches the inbound thread mes
   let fetchedUrl = "";
   process.env.RESEND_API_KEY = "re_test";
   process.env.RESEND_SUPPORT_INBOX_ID = "68c9e270-af05-4298-b80e-7377b0fe019e";
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = (async (input: unknown) => {
     fetchedUrl = String(input);
     return { ok: true, json: async () => ({ from: "customer@example.com", subject: "Help", text: "Please help", message_id: "<test-message@example.com>" }) };
   }) as unknown as typeof fetch;
