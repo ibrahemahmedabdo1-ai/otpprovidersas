@@ -151,6 +151,21 @@ export class TicketsService {
     });
   }
 
+  /** Persist Resend delivery receipts for customer-visible support replies. */
+  async handleOutboundResendEvent(event:unknown) {
+    const e=(event??{}) as Record<string,any>,data=(e.data??{}) as Record<string,any>;
+    const id=typeof data.email_id==="string"?data.email_id:"";
+    const type=typeof e.type==="string"?e.type:"";
+    if(!id||!["email.delivered","email.bounced","email.failed","email.complained"].includes(type)) return {ok:true,ignored:true};
+    const status=type==="email.delivered"?"delivered":type==="email.bounced"?"bounced":type==="email.complained"?"complained":"failed";
+    const r=await this.db.pool.query(
+      `UPDATE support_outbound_emails SET status=$2,last_event=$3,delivered_at=CASE WHEN $2='delivered' THEN COALESCE(delivered_at,now()) ELSE delivered_at END,updated_at=now()
+       WHERE resend_message_id=$1`,
+      [id,status,type]
+    );
+    return {ok:true,updated:r.rowCount??0};
+  }
+
   // --------------------------------------------------------------------- staff
   async staffList(ctx: AuthContext, statusRaw: unknown) {
     this.staff(ctx);
