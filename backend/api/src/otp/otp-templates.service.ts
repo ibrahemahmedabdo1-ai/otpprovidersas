@@ -78,6 +78,25 @@ export class OtpTemplatesService {
       return updated.rows[0];
     });
   }
+  async setDefault(c:AuthContext,idRaw:string,ip?:string) {
+    this.customer(c);
+    if(!isUuid(idRaw)) throw new NotFoundException({error:"not_found"});
+    return this.db.tx(async q=>{
+      const candidate=await q.query(`SELECT t.id,t.project_id,t.channel,t.locale
+        FROM otp_message_templates t JOIN projects p ON p.id=t.project_id
+        WHERE t.id=$1::uuid AND p.organization_id=$2::uuid AND t.status='approved'
+        FOR UPDATE OF t`,[idRaw,c.organizationId]);
+      const t=candidate.rows[0];
+      if(!t) throw new NotFoundException({error:"approved_template_not_found"});
+      const lockKey=[t.project_id,t.channel,t.locale].join(":");
+      await q.query("SELECT pg_advisory_xact_lock(hashtext($1::text))",[lockKey]);
+      await q.query("UPDATE otp_message_templates SET is_default=false,updated_at=now() WHERE project_id=$1 AND channel=$2 AND locale=$3 AND is_default=true",[t.project_id,t.channel,t.locale]);
+      await q.query("UPDATE otp_message_templates SET is_default=true,updated_at=now() WHERE id=$1::uuid",[idRaw]);
+      await writeAudit(q,{actorId:c.userId,action:"otp_template.default_changed",subjectType:"otp_template",subjectId:idRaw,ip:ip??null,meta:{projectId:t.project_id,channel:t.channel,locale:t.locale}});
+      return {id:idRaw,isDefault:true};
+    });
+  }
+
   async approved(projectId:string,channel:"email"|"whatsapp",locale:string) {
     const r=await this.db.pool.query("SELECT subject,body FROM otp_message_templates WHERE project_id=$1::uuid AND channel=$2 AND locale=$3 AND status='approved' AND is_default=true LIMIT 1",[projectId,channel,locale]);
     return r.rows[0]??null;
