@@ -83,3 +83,94 @@ test("Resend support inbox event uses Svix ID and fetches the inbound thread mes
     if (originalInbox === undefined) delete process.env.RESEND_SUPPORT_INBOX_ID; else process.env.RESEND_SUPPORT_INBOX_ID = originalInbox;
   }
 });
+
+
+const admin = { userId: "33333333-3333-4333-8333-333333333333", role: "admin_staff" } as unknown as AuthContext;
+const conversationId = "44444444-4444-4444-8444-444444444444";
+const messageId = "55555555-5555-4555-8555-555555555555";
+
+function makeReplyDb(recipient: Record<string, unknown>) {
+  const poolCalls: Array<{ sql: string; values: unknown[] }> = [];
+  const txCalls: Array<{ sql: string; values: unknown[] }> = [];
+  const db = {
+    tx: async (work: (client: { query: (sql: string, values?: unknown[]) => Promise<{ rows: unknown[] }> }) => Promise<unknown>) =>
+      work({ query: async (sql: string, values: unknown[] = []) => {
+        txCalls.push({ sql, values });
+        if (sql.startsWith("SELECT status, assignee_id")) return { rows: [{ status: "open", assignee_id: admin.userId }] };
+        if (sql.startsWith("SELECT id FROM conversations")) return { rows: [{ id: conversationId }] };
+        if (sql.startsWith("INSERT INTO messages")) return { rows: [{ id: messageId }] };
+        return { rows: [] };
+      } }),
+    pool: { query: async (sql: string, values: unknown[] = []) => {
+      poolCalls.push({ sql, values });
+      if (sql.startsWith("SELECT u.email,t.subject")) return { rows: [recipient] };
+      return { rows: [] };
+    } },
+  } as unknown as DbService;
+  return { db, poolCalls, txCalls };
+}
+
+test("Admin ticket reply uses the original Resend inbox thread and records outbound delivery", async () => {
+  const inboxId = "68c9e270-af05-4298-b80e-7377b0fe019e";
+  const threadId = "thr_test_123";
+  const emailId = "eml_test_123";
+  const { db, poolCalls } = makeReplyDb({
+    email: "customer@example.com",
+    subject: "Need help",
+    from_email: "customer@example.com",
+    resend_inbox_id: inboxId,
+    resend_thread_id: threadId,
+    resend_email_id: emailId,
+  });
+  const oldFetch = globalThis.fetch;
+  const oldKey = process.env.RESEND_API_KEY;
+  const oldFrom = process.env.EMAIL_FROM;
+  let url = "";
+  let payload: Record<string, unknown> = {};
+  process.env.RESEND_API_KEY = "re_test";
+  process.env.EMAIL_FROM = "";
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    url = String(input);
+    payload = JSON.parse(String(init?.body ?? "")) as Record<string, unknown>;
+    return { ok: true, json: async () => ({ id: "resend_reply_123" }) } as Response;
+  }) as unknown as typeof fetch;
+  try {
+    const result = await new TicketsService(db).staffPost(admin, ticketId, false, { body: "We have replied." }, undefined);
+    assert.deepEqual(result, { ok: true, id: messageId });
+    assert.equal(url, `https://api.resend.com/inboxes/${inboxId}/threads/${threadId}/emails/${emailId}/reply`);
+    assert.equal(payload.text, "We have replied.");
+    assert.equal(payload.to, undefined);
+    const outbound = poolCalls.find(x => x.sql.includes("INSERT INTO support_outbound_emails"));
+    assert.ok(outbound);
+    assert.equal(outbound?.values[2], "customer@example.com");
+    assert.equal(outbound?.values[3], "resend_reply_123");
+    assert.equal(outbound?.values[4], "sent");
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = oldKey;
+    if (oldFrom === undefined) delete process.env.EMAIL_FROM; else process.env.EMAIL_FROM = oldFrom;
+  }
+});
+
+test("Admin internal ticket note is not emailed to the customer", async () => {
+  const { db, poolCalls } = makeReplyDb({
+    email: "customer@example.com",
+    subject: "Need help",
+    from_email: "customer@example.com",
+  });
+  const oldFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls++;
+    return { ok: true, json: async () => ({ id: "should_not_send" }) } as Response;
+  }) as unknown as typeof fetch;
+  try {
+    const result = await new TicketsService(db).staffPost(admin, ticketId, true, { body: "Internal only." }, undefined);
+    assert.deepEqual(result, { ok: true, id: messageId });
+    assert.equal(fetchCalls, 0);
+    assert.ok(!poolCalls.some(x => x.sql.includes("SELECT u.email,t.subject")));
+    assert.ok(!poolCalls.some(x => x.sql.includes("INSERT INTO support_outbound_emails")));
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
