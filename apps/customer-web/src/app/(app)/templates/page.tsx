@@ -2,10 +2,10 @@
 import {useEffect,useState,type FormEvent} from "react";
 import {useApp} from "../../../components/Providers";
 import {Alert,Empty,Loading} from "../../../components/ui";
-import {api,errorText,type Project} from "../../../lib/api";
+import {api,type Project} from "../../../lib/api";
 type T={id:string;channel:string;locale:string;name:string;subject:string;body:string;status:string;version:number;isDefault:boolean;reviewNote:string|null};
 export default function Templates(){
- const {locale,t}=useApp();const ar=locale==="ar";
+ const {locale}=useApp();const ar=locale==="ar";
  const copy=({
   en:{defaultNote:"Built-in templates are available in all six languages. An approved custom template is used only when selected as the default for its project, channel and language.",setDefault:"Set as default",currentDefault:"Current default",saved:"Default template updated."},
   ar:{defaultNote:"تتوفر قوالب مدمجة باللغات الست. لا يُستخدم القالب المخصص المعتمد إلا بعد اختياره كافتراضي للمشروع والقناة واللغة.",setDefault:"تعيين كافتراضي",currentDefault:"القالب الافتراضي الحالي",saved:"تم تحديث القالب الافتراضي."},
