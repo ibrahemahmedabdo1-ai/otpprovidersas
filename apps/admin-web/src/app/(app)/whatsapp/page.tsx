@@ -7,29 +7,8 @@ import { useApp } from "../../../components/Providers";
 type Device = { id: string; label: string; state: string; routingEligible: boolean; lastActivityAt: string | null };
 type Job = { jobId: string; status: "queued" | "sending" | "accepted" | "failed" | "unknown"; messageId: string | null; error: string | null; note?: string };
 type Receipt = { messageId: string; events: { status: string; at: string }[] };
-const ERR: Record<string, string> = {
-  gateway_token_not_configured: "The API has no WA_GATEWAY_TOKEN yet. Add the same gateway token in the API project settings.",
-  gateway_url_not_configured: "The WhatsApp provider has no gateway address configured.",
-  gateway_unreachable: "The WhatsApp gateway did not answer. Try again in a minute.",
-  recipient_not_allowlisted: "This number is not on the test allow-list.",
-  recipient_allowlist_not_configured: "Test sending is blocked until the Admin test-recipient allow-list is configured.",
-  rate_limited: "Too many test sends. Wait a few minutes.",
-  device_not_connected: "The selected device is not connected.",
-  whatsapp_route_unavailable: "No connected device is explicitly enabled for customer routing.",
-  admin_test_sending_disabled: "Test sending is switched off on the gateway.",
-  receipts_endpoint_not_deployed: "The gateway has not been updated to record delivery receipts yet.",
-  validation_failed: "Check the number, device and message (1-200 characters).",
-  forbidden: "Only Admin and Super Admin can use this page.",
-  gateway_did_not_start: "The gateway never started this send, so nothing was sent. You can try again.",
-  gateway_restarted: "The gateway restarted while sending. The message may have been sent; do not resend, check the phone and receipts.",
-  sending_outcome_unknown: "No result came back. The message may have been sent; do not resend, check the phone and receipts.",
-  send_outcome_unknown: "WhatsApp did not confirm the send. The message may have been sent; do not resend, check the phone and receipts.",
-  provider_message_id_missing: "WhatsApp gave no message id. The message may have been sent; do not resend.",
-  recipient_not_registered_on_whatsapp: "That number is not registered on WhatsApp.",
-  whatsapp_recipient_lookup_failed: "Could not look up the recipient on WhatsApp. Nothing was sent.",
-  signal_session_refresh_failed: "Could not refresh the secure session with the recipient. Nothing was sent.",
-  recipient_not_allowlisted_or_invalid: "The gateway refused this recipient.",
-};
+const ERR: Record<string, string> = {};
+
 
 export default function WhatsAppPage() {
   const { user } = useApp();
