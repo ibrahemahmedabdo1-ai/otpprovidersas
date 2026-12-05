@@ -20,6 +20,7 @@ import { InternalController } from "./internal.controller";
 import { CatalogController, PublicController, SupportCatalogController } from "./admin/catalog.controller";
 import { CatalogService } from "./admin/catalog.service";
 import { CustomerTicketsController, SupportTicketsController } from "./tickets/tickets.controller";
+import { AdminTicketsController } from "./tickets/admin-tickets.controller";
 import { TicketsService } from "./tickets/tickets.service";
 import { SchedulerService } from "./scheduler.service";
 import { WebhooksController } from "./webhooks/webhooks.controller";
@@ -48,7 +49,7 @@ import { InvoiceController } from "./admin/invoice.controller";
 import { InvoiceService } from "./admin/invoice.service";
 
 @Module({
-  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController],
+  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, AdminTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController],
   providers: [
     DbService, AuthService, MfaService, AuthGuard, ProjectsService, OtpService, LiveOtpDeliveryService, ApiKeyGuard, WalletService, AdminService, CatalogService, TicketsService, SchedulerService, WebhooksService, StatsService, TranslationService, PreferencesService, SupportDepositsService, WhatsAppAdminService, DashboardService, CustomerVerificationService, NotificationsService, SystemMapService, InvoiceService,
     { provide: CONFIG, useFactory: () => loadConfig(process.env) },

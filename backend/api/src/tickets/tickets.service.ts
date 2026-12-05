@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { DbService } from "../db.service";
 import type { AuthContext } from "../auth/auth.service";
 import { isUuid } from "../auth/validators";
@@ -94,6 +94,63 @@ export class TicketsService {
     });
   }
 
+  async adminInboundEmailList(ctx: AuthContext) {
+    if (ctx.role !== "admin_staff" && ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });
+    const r = await this.db.pool.query(
+      `SELECT id,from_email,subject,body_text,ticket_id,status,received_at
+       FROM support_inbound_emails ORDER BY received_at DESC LIMIT 100`
+    );
+    return r.rows.map(x => ({ id:x.id, from:x.from_email, subject:x.subject, preview:String(x.body_text ?? "").slice(0,240), ticketId:x.ticket_id ?? null, status:x.status, receivedAt:x.received_at }));
+  }
+
+  /** Ingest a verified Resend email.received event. Email bodies are untrusted text; they never trigger actions. */
+  async handleInboundResendEvent(event: unknown) {
+    const e = (event ?? {}) as Record<string, any>;
+    const data = (e.data ?? {}) as Record<string, any>;
+    const emailId = typeof data.email_id === "string" ? data.email_id : "";
+    const eventId = typeof e.id === "string" ? e.id : "";
+    if (!emailId || !eventId || !/^[A-Za-z0-9_-]{6,160}$/.test(emailId) || !/^[A-Za-z0-9_-]{6,160}$/.test(eventId)) {
+      return { ok: true, ignored: true };
+    }
+    const apiKey = process.env.RESEND_API_KEY ?? "";
+    if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
+    const response = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`, {
+      headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new ServiceUnavailableException({ error: "inbound_email_fetch_failed" });
+    const mail = await response.json() as Record<string, any>;
+    const fromRaw = typeof mail.from === "string" ? mail.from : (typeof data.from === "string" ? data.from : "");
+    const address = fromRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? "";
+    if (!address) return { ok: true, ignored: true };
+    const subject = (typeof mail.subject === "string" ? mail.subject : typeof data.subject === "string" ? data.subject : "Support request").trim().slice(0,150) || "Support request";
+    const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? mail.html.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ") : "";
+    const body = rawText.replace(/\u0000/g,"").trim().slice(0,5000) || "(No readable message body)";
+    return this.db.tx(async (c) => {
+      const claimed = await c.query(
+        `INSERT INTO support_inbound_emails(resend_email_id,resend_event_id,from_email,subject,body_text,status)
+         VALUES($1,$2,$3,$4,$5,'unmatched') ON CONFLICT DO NOTHING RETURNING id`,
+        [emailId,eventId,address,subject,body]
+      );
+      if (!claimed.rows[0]) return { ok: true, duplicate: true };
+      const user = await c.query(
+        `SELECT u.id,o.id AS organization_id FROM users u JOIN organizations o ON o.owner_user_id=u.id
+         WHERE lower(u.email)=lower($1) AND u.role='customer' AND u.status='active' AND u.email_verified_at IS NOT NULL LIMIT 1`,
+        [address]
+      );
+      if (!user.rows[0]) return { ok: true, unmatched: true };
+      const orgId = String(user.rows[0].organization_id), userId = String(user.rows[0].id);
+      await c.query("SELECT pg_advisory_xact_lock(hashtext($1::text))", [`tickets:${orgId}`]);
+      const open = await c.query("SELECT count(*)::int AS n FROM tickets WHERE organization_id=$1::uuid AND status NOT IN ('closed','resolved')", [orgId]);
+      if (Number(open.rows[0]?.n ?? 0) >= MAX_OPEN_PER_ORG) return { ok: true, unmatched: true, reason: "open_ticket_limit" };
+      const ticket = await c.query("INSERT INTO tickets(organization_id,created_by,subject) VALUES($1::uuid,$2::uuid,$3) RETURNING id", [orgId,userId,subject]);
+      const conversation = await c.query("INSERT INTO conversations(ticket_id,organization_id) VALUES($1::uuid,$2::uuid) RETURNING id", [ticket.rows[0].id,orgId]);
+      await c.query("INSERT INTO messages(conversation_id,author_id,reply_identity,internal,body) VALUES($1::uuid,$2::uuid,'self',false,$3)", [conversation.rows[0].id,userId,body]);
+      await c.query("UPDATE support_inbound_emails SET ticket_id=$2::uuid,status='matched' WHERE id=$1::uuid", [claimed.rows[0].id,ticket.rows[0].id]);
+      await writeAudit(c,{actorId:userId,action:"ticket.created_from_email",subjectType:"ticket",subjectId:String(ticket.rows[0].id),ip:null,meta:{inboundEmailId:emailId}});
+      return { ok: true, ticketId: String(ticket.rows[0].id) };
+    });
+  }
+
   // --------------------------------------------------------------------- staff
   async staffList(ctx: AuthContext, statusRaw: unknown) {
     this.staff(ctx);
@@ -135,7 +192,7 @@ export class TicketsService {
     const id = this.id(ticketId);
     const message = text((body as { body?: unknown } | null)?.body, 1, 5000, "body");
     const identity = ctx.role === "support_staff" ? "support" : "admin";
-    return this.db.tx(async (c) => {
+    const result = await this.db.tx(async (c) => {
       const t = await c.query("SELECT status, assignee_id FROM tickets WHERE id = $1::uuid AND ($2::boolean = false OR assignee_id IS NULL OR assignee_id = $3::uuid) FOR UPDATE", [id, ctx.role === "support_staff", ctx.userId]);
       if (!t.rows[0]) throw new NotFoundException({ error: "not_found" });
       if (ctx.role === "support_staff" && !t.rows[0].assignee_id) await c.query("UPDATE tickets SET assignee_id = $2::uuid WHERE id = $1::uuid AND assignee_id IS NULL", [id, ctx.userId]);
@@ -147,6 +204,27 @@ export class TicketsService {
       await writeAudit(c, { actorId: ctx.userId, action: internal ? "ticket.internal_note" : "ticket.staff_reply", subjectType: "ticket", subjectId: id, ip: cleanIp(ip) });
       return { ok: true, id: ins.rows[0].id as string };
     });
+    if (!internal) {
+      const recipient = await this.db.pool.query(
+        `SELECT u.email,t.subject FROM tickets t JOIN users u ON u.id=t.created_by WHERE t.id=$1::uuid`,
+        [id]
+      );
+      const email = process.env.RESEND_API_KEY ?? "", from = process.env.EMAIL_FROM ?? "";
+      if (recipient.rows[0]?.email && email && from) {
+        const safe = (v: string) => v.replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch] ?? ch));
+        const bodyText = message;
+        const htmlBody = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>OTPProvider Support</h2><p>Our team replied to your request: <strong>${safe(String(recipient.rows[0].subject))}</strong></p><p style="white-space:pre-wrap">${safe(message)}</p><p>Reply to this email to continue the conversation.</p></div>`;
+        try {
+          const sent = await fetch("https://api.resend.com/emails", {
+            method: "POST", headers: { authorization: `Bearer ${email}`, "content-type": "application/json", "Idempotency-Key": `support-reply-${result.id}` },
+            body: JSON.stringify({ from, to: [recipient.rows[0].email], reply_to: ["support@otpprovider.com"], subject: `Re: ${String(recipient.rows[0].subject).slice(0,150)}`, text: bodyText, html: htmlBody }),
+            signal: AbortSignal.timeout(12000),
+          });
+          if (!sent.ok) console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ status: sent.status, ticketId: id }));
+        } catch { console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ reason: "request_error", ticketId: id })); }
+      }
+    }
+    return result;
   }
 
   async assignToMe(ctx: AuthContext, ticketId: string, ip: string | undefined) {
