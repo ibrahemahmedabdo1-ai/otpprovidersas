@@ -116,7 +116,7 @@ export class TicketsService {
     if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
     const response = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`, {
       headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(12000),
-    });
+    }) as unknown as { ok: boolean; json(): Promise<unknown> };
     if (!response.ok) throw new ServiceUnavailableException({ error: "inbound_email_fetch_failed" });
     const mail = await response.json() as Record<string, any>;
     const fromRaw = typeof mail.from === "string" ? mail.from : (typeof data.from === "string" ? data.from : "");
@@ -219,7 +219,7 @@ export class TicketsService {
             method: "POST", headers: { authorization: `Bearer ${email}`, "content-type": "application/json", "Idempotency-Key": `support-reply-${result.id}` },
             body: JSON.stringify({ from, to: [recipient.rows[0].email], reply_to: ["support@otpprovider.com"], subject: `Re: ${String(recipient.rows[0].subject).slice(0,150)}`, text: bodyText, html: htmlBody }),
             signal: AbortSignal.timeout(12000),
-          });
+          }) as unknown as { ok: boolean; status: number };
           if (!sent.ok) console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ status: sent.status, ticketId: id }));
         } catch { console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ reason: "request_error", ticketId: id })); }
       }
