@@ -9,7 +9,7 @@ const STATUSES = ["", "requested", "under_review", "approved", "rejected"] as co
 const LABEL: Record<string, string> = { "": "All", requested: "Requested", under_review: "Under review", approved: "Approved", rejected: "Rejected" };
 
 export default function Deposits() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const [status, setStatus] = useState<string>("requested");
   const [rows, setRows] = useState<Dep[] | null>(null);
   const [err, setErr] = useState("");
@@ -49,7 +49,7 @@ export default function Deposits() {
 
   return (
     <>
-      <div className="pagehead"><h1>Deposits</h1><p>Approve a deposit only after you have independently verified in the receiving account that the money arrived. Do not rely on what the customer says.</p></div>
+      <div className="pagehead"><h1>{t("nav.deposits")}</h1><p>Approve a deposit only after you have independently verified in the receiving account that the money arrived. Do not rely on what the customer says.</p></div>
       <div className="seg" role="group" aria-label="Filter by status">
         {STATUSES.map((s) => <button key={s || "all"} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}>{LABEL[s]}</button>)}
       </div>
