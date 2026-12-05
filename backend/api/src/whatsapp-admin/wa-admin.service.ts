@@ -23,9 +23,12 @@ export class WhatsAppAdminService {
     if (ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });
     const r = await this.gateway("/admin/pairing-link", "GET");
     const url = typeof r.data.url === "string" ? r.data.url : "";
-    if (r.status !== 200 || !/^https:\\/\\/[a-z0-9.-]+\\.up\\.railway\\.app\\/pair\\/[A-Za-z0-9_-]{24,}$/i.test(url)) {
-      throw new ServiceUnavailableException({ error: "pairing_link_not_configured" });
-    }
+    let valid = false;
+    try {
+      const parsed = new URL(url);
+      valid = parsed.protocol === "https:" && parsed.hostname.endsWith(".up.railway.app") && parsed.pathname.startsWith("/pair/") && parsed.pathname.slice(6).length >= 24;
+    } catch { /* invalid or missing URL */ }
+    if (r.status !== 200 || !valid) throw new ServiceUnavailableException({ error: "pairing_link_not_configured" });
     return { url };
   }
 
