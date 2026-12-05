@@ -1139,7 +1139,8 @@ paths:
   /v1/admin/organizations/{id}/verification:
     post:
       tags: ["Staff: admin"]
-      summary: "Approve or reject a customer organization for live sending (Super Admin)"
+      summary: "Approve or reject a customer organization for live sending (Admin or Super Admin; atomic and idempotent)"
+      description: "Does not add credit, change balances or confirm payment. Approval requires a verified customer email. Rejection requires a note of at least 3 characters. Repeating the same decision returns changed=false."
       security: [{sessionCookie: []}, {bearerSession: []}]
       parameters:
         - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
@@ -1147,10 +1148,35 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, properties: {status: {type: string, enum: [approved, rejected]}, note: {type: string}}, required: [status]}
+            schema: {type: object, properties: {status: {type: string, enum: [approved, rejected]}, note: {type: string, maxLength: 500}}, required: [status]}
       responses:
-        "200": {description: Recorded}
-        "403": {description: Super Admin only}
+        "200": {description: "Recorded; body has changed, status and previous"}
+        "400": {description: Reason required to reject}
+        "403": {description: Admin or Super Admin only (Support cannot decide)}
+        "404": {description: Organization not found}
+        "409": {description: Customer email not verified}
+  /v1/admin/customers:
+    get:
+      tags: ["Staff: admin"]
+      summary: "Customer queue with filters and search (Admin, Super Admin, Support: read-only)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string, enum: [pending, review, active, rejected, suspended]}}
+        - {name: q, in: query, required: false, schema: {type: string, maxLength: 100}}
+      responses:
+        "200": {description: "Up to 100 customers; pending means the email is not yet verified"}
+        "403": {description: Staff only}
+  /v1/admin/customers/{id}:
+    get:
+      tags: ["Staff: admin"]
+      summary: "Customer details and review history (read-only)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Details}
+        "403": {description: Staff only}
+        "404": {description: Not found}
   /v1/admin/organizations/{id}/update:
     post:
       tags: ["Staff: admin"]

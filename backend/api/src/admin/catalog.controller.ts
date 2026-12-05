@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard, type AuthedRequest } from "../auth/auth.guard";
 import { CatalogService } from "./catalog.service";
 
@@ -23,6 +23,8 @@ export class CatalogController {
   @Get("tickets") tickets(@Req() r: AuthedRequest) { return this.s.tickets(r.auth!); }
   @Get("webhook-deliveries") deliveries(@Req() r: AuthedRequest) { return this.s.deliveries(r.auth!); }
   @Get("organizations") orgs(@Req() r: AuthedRequest) { return this.s.orgs(r.auth!); }
+  @Get("customers") customers(@Query("status") st: string | undefined, @Query("q") q: string | undefined, @Req() r: AuthedRequest) { return this.s.customers(r.auth!, st, q); }
+  @Get("customers/:id") customer(@Param("id") id: string, @Req() r: AuthedRequest) { return this.s.customerDetail(r.auth!, id); }
   @Post("staff") @HttpCode(201) createStaff(@Body() b: unknown, @Req() r: AuthedRequest) { return this.s.createStaff(r.auth!, b, r.ip ?? null); }
   @Post("organizations/:id/verification") @HttpCode(200) setVerification(@Param("id") id: string, @Body() b: unknown, @Req() r: AuthedRequest) { return this.s.setVerification(r.auth!, id, b, r.ip ?? null); }
   @Post("organizations/:id/update") @HttpCode(200) updateOrg(@Param("id") id: string, @Body() b: unknown, @Req() r: AuthedRequest) { return this.s.updateOrg(r.auth!, id, b, r.ip ?? null); }

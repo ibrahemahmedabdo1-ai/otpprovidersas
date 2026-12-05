@@ -317,15 +317,57 @@ export class CatalogService {
     await writeAudit(this.db.pool, { actorId: c.userId, action: "organization.updated", subjectType: "organization", subjectId: id, ip, meta: b });
     return { ok: true };
   }
+  /** Admin or Super Admin decide a customer's live-sending review. Atomic and idempotent (SQL function); Support cannot decide. */
   async setVerification(c: AuthContext, idRaw: string, body: unknown, ip: string | null) {
-    this.sup(c); const id = this.id(idRaw); const b = obj(body);
+    this.staff(c); const id = this.id(idRaw); const b = obj(body);
     if (b.status !== "approved" && b.status !== "rejected") bad({ status: "approved or rejected" });
-    const note = typeof b.note === "string" ? b.note.trim().slice(0, 500) : null;
-    const org = await this.db.pool.query("SELECT id FROM organizations WHERE id=$1", [id]);
-    if (!org.rowCount) throw new NotFoundException({ error: "not_found" });
-    await this.db.pool.query("INSERT INTO customer_verifications(organization_id,status,reviewed_by,reviewed_at,note) VALUES ($1,$2,$3,now(),$4)", [id, b.status, c.userId, note || null]);
-    await writeAudit(this.db.pool, { actorId: c.userId, action: `organization.verification_${b.status}`, subjectType: "organization", subjectId: id, ip });
-    return { ok: true };
+    const note = typeof b.note === "string" ? b.note : "";
+    try {
+      const r = await this.db.pool.query("SELECT changed, new_status, previous_status FROM admin_decide_customer_review($1::uuid,$2::uuid,$3::text,$4::text,$5::inet)", [id, c.userId, b.status, note, ip]);
+      return { ok: true, changed: r.rows[0].changed as boolean, status: r.rows[0].new_status as string, previous: r.rows[0].previous_status as string };
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      if (m.includes("organization_not_found")) throw new NotFoundException({ error: "not_found" });
+      if (m.includes("email_not_verified")) throw new ConflictException({ error: "email_not_verified", message: "The customer has not verified their email yet." });
+      if (m.includes("reason_required")) bad({ note: "A reason of at least 3 characters is required to reject." });
+      if (m.includes("not_permitted")) throw new ForbiddenException({ error: "forbidden" });
+      throw e;
+    }
+  }
+
+  /** Read-only customer queue for Admin, Super Admin and Support. Filter buckets: pending (email not verified), review (awaiting decision), active, rejected, suspended. */
+  async customers(c: AuthContext, statusRaw: unknown, qRaw: unknown) {
+    if (!["super_admin", "admin_staff", "support_staff"].includes(c.role)) throw new ForbiddenException({ error: "forbidden" });
+    const status = typeof statusRaw === "string" && ["pending", "review", "active", "rejected", "suspended"].includes(statusRaw) ? statusRaw : null;
+    const q = typeof qRaw === "string" ? qRaw.trim().slice(0, 100) : "";
+    const like = q ? `%${q.replace(/[\\%_]/g, (m) => "\\" + m)}%` : null;
+    const r = await this.db.pool.query(
+      `SELECT * FROM (
+         SELECT u.id AS user_id, o.id AS organization_id, u.email::text AS email, u.display_name, o.name AS organization, u.created_at, u.email_verified_at, u.status AS account_status,
+                coalesce(cv.status,'none') AS review_status,
+                CASE WHEN u.status='suspended' THEN 'suspended' WHEN u.status='pending' THEN 'pending'
+                     WHEN cv.status='rejected' THEN 'rejected' WHEN cv.status='approved' THEN 'active' ELSE 'review' END AS bucket
+         FROM users u JOIN organizations o ON o.owner_user_id=u.id
+         LEFT JOIN LATERAL (SELECT status FROM customer_verifications WHERE organization_id=o.id ORDER BY created_at DESC, id DESC LIMIT 1) cv ON true
+         WHERE u.role='customer' AND ($1::text IS NULL OR u.email::text ILIKE $1::text ESCAPE '\\' OR u.display_name ILIKE $1::text ESCAPE '\\' OR o.name ILIKE $1::text ESCAPE '\\')
+       ) x WHERE ($2::text IS NULL OR bucket=$2::text) ORDER BY created_at DESC LIMIT 100`, [like, status]);
+    return r.rows.map((x) => ({ userId: x.user_id, organizationId: x.organization_id, email: x.email, name: x.display_name, organization: x.organization, createdAt: x.created_at, emailVerified: x.email_verified_at !== null, accountStatus: x.account_status, reviewStatus: x.review_status, bucket: x.bucket }));
+  }
+
+  async customerDetail(c: AuthContext, idRaw: string) {
+    if (!["super_admin", "admin_staff", "support_staff"].includes(c.role)) throw new ForbiddenException({ error: "forbidden" });
+    const id = this.id(idRaw);
+    const u = await this.db.pool.query(
+      `SELECT u.id, o.id AS organization_id, u.email::text AS email, u.display_name, u.status, u.created_at, u.email_verified_at, o.name AS organization, o.country,
+              COALESCE(w.paid_micro_usd + w.promo_micro_usd - w.reserved_micro_usd, 0)::bigint AS available
+       FROM users u JOIN organizations o ON o.owner_user_id=u.id LEFT JOIN wallets w ON w.organization_id=o.id WHERE u.id=$1 AND u.role='customer'`, [id]);
+    if (!u.rowCount) throw new NotFoundException({ error: "not_found" });
+    const x = u.rows[0];
+    const h = await this.db.pool.query(
+      `SELECT cv.id, cv.status, cv.use_case, cv.website, cv.note, cv.created_at, cv.reviewed_at, rv.email::text AS reviewer
+       FROM customer_verifications cv LEFT JOIN users rv ON rv.id=cv.reviewed_by WHERE cv.organization_id=$1 ORDER BY cv.created_at DESC, cv.id DESC LIMIT 10`, [x.organization_id]);
+    return { userId: x.id, organizationId: x.organization_id, email: x.email, name: x.display_name, organization: x.organization, country: x.country ?? "", accountStatus: x.status, createdAt: x.created_at, emailVerified: x.email_verified_at !== null, availableMicroUsd: String(x.available),
+      reviews: h.rows.map((r) => ({ id: r.id, status: r.status, useCase: r.use_case, website: r.website, note: r.note, submittedAt: r.created_at, reviewedAt: r.reviewed_at, reviewer: r.reviewer })) };
   }
   async createStaff(c: AuthContext, body: unknown, ip: string | null) {
     this.sup(c); const b = obj(body);
