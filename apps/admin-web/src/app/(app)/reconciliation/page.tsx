@@ -1,4 +1,5 @@
 "use client";
+import { useApp } from "../../../components/Providers";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Loading } from "../../../components/ui";
 import { api, errorText } from "../../../lib/api";
@@ -7,6 +8,7 @@ type Rec = { checkedWallets: number; mismatches: { walletId: string; bucket: str
 const usd = (micro: string) => { const n = Number(micro) / 1_000_000; return `$${n.toFixed(6)}`; };
 
 export default function Reconciliation() {
+  const { t } = useApp();
   const [d, setD] = useState<Rec | null>(null);
   const [err, setErr] = useState("");
   const load = useCallback(async () => {
@@ -17,7 +19,7 @@ export default function Reconciliation() {
   useEffect(() => { void load(); }, [load]);
   return (
     <>
-      <div className="pagehead"><h1>Reconciliation</h1><p>Checks that every wallet balance equals the sum of its ledger entries. Read-only: this page never changes a balance.</p></div>
+      <div className="pagehead"><h1>{t("nav.reconciliation")}</h1><p>Checks that every wallet balance equals the sum of its ledger entries. Read-only: this page never changes a balance.</p></div>
       {err && <Alert>{err}</Alert>}
       {!d ? (err ? null : <Loading />) : d.mismatches.length === 0 ? (
         <Alert kind="ok">All {d.checkedWallets} wallet(s) agree with the ledger.</Alert>
