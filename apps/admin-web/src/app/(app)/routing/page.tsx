@@ -12,7 +12,7 @@ type Data = { projects: Project[]; providers: Provider[] };
 type Edit = { enabled: boolean; priority: number; weight: number };
 
 export default function ProjectRoutingPage() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const isSuper = user?.role === "super_admin";
   const [data, setData] = useState<Data | null>(null);
   const [projectId, setProjectId] = useState("");
@@ -60,7 +60,7 @@ export default function ProjectRoutingPage() {
     const r = await api("POST", `/v1/admin/projects/${project.id}/routing`, { channel, routes });
     setBusy(false);
     if (!r.ok) { setErr(errorText(r)); return; }
-    setNotice("Project routing rules saved.");
+    setNotice(t("rt.saved"));
     await load();
   }
 
@@ -70,32 +70,32 @@ export default function ProjectRoutingPage() {
     const r = await api("POST", `/v1/admin/projects/${project.id}/routing`, { channel, routes: [] });
     setBusy(false);
     if (!r.ok) { setErr(errorText(r)); return; }
-    setNotice("This project now uses the global provider priority for this channel.");
+    setNotice(t("rt.reset"));
     await load();
   }
 
   return (
     <>
       <div className="pagehead">
-        <h1>Project routing</h1>
+        <h1>{t("rt.title")}</h1>
         <p>Choose which providers a project may use and set its provider order. Projects without explicit rules use the global provider priority.</p>
       </div>
       {err && <Alert>{err}</Alert>}
       {notice && <Alert kind="ok">{notice}</Alert>}
       {!data ? (err ? null : <Loading />) : data.projects.length === 0 ? (
-        <Empty title="No customer projects yet" />
+        <Empty title={t("rt.noProjects")} />
       ) : (
         <>
           <div className="card">
             <div className="row" style={{ gap: "1rem", flexWrap: "wrap" }}>
               <label className="field">
-                <span>Project</span>
+                <span>{t("rt.project")}</span>
                 <select value={project?.id ?? ""} onChange={(e) => setProjectId(e.target.value)}>
                   {data.projects.map((p) => <option key={p.id} value={p.id}>{p.organization} — {p.name}</option>)}
                 </select>
               </label>
               <label className="field">
-                <span>Channel</span>
+                <span>{t("rt.channel")}</span>
                 <select value={channel} onChange={(e) => setChannel(e.target.value as Channel)}>
                   <option value="email">Email</option>
                   <option value="whatsapp">WhatsApp</option>
@@ -104,25 +104,25 @@ export default function ProjectRoutingPage() {
             </div>
             <p className="hint">
               {configured
-                ? "Explicit project rules are active. Disabled routes are excluded; if all are disabled, sending fails closed."
-                : "No project-specific rules are saved. The project currently follows global provider priority."}
+                ? t("rt.configured")
+                : t("rt.globalFollow")}
             </p>
           </div>
-          {providers.length === 0 ? <Empty title={`No ${channel} providers configured`} /> : (
+          {providers.length === 0 ? <Empty title={t("rt.noChannelProviders", { channel: channel.toUpperCase() })} /> : (
             <div className="tablewrap">
               <table>
-                <thead><tr><th scope="col">Use</th><th scope="col">Provider</th><th scope="col">Current health</th><th scope="col">Global state</th><th scope="col">Project priority</th><th scope="col">Weight</th></tr></thead>
+                <thead><tr><th scope="col">{t("rt.use")}</th><th scope="col">{t("rt.provider")}</th><th scope="col">{t("rt.health")}</th><th scope="col">{t("rt.globalState")}</th><th scope="col">{t("rt.priority")}</th><th scope="col">{t("rt.weight")}</th></tr></thead>
                 <tbody>
                   {providers.map((p) => {
                     const value = edits[p.id] ?? { enabled: !configured, priority: p.priority, weight: p.weight };
                     return (
                       <tr key={p.id}>
-                        <td><input aria-label={`Use ${p.key}`} type="checkbox" checked={value.enabled} disabled={!isSuper || busy} onChange={(e) => edit(p.id, { enabled: e.target.checked })} /></td>
+                        <td><input aria-label={`${t("rt.use")} ${p.key}`} type="checkbox" checked={value.enabled} disabled={!isSuper || busy} onChange={(e) => edit(p.id, { enabled: e.target.checked })} /></td>
                         <td>{p.key}</td>
                         <td><span className={`chip ${p.health === "healthy" ? "ok" : p.health === "degraded" ? "warn" : "bad"}`}>{p.health}</span></td>
-                        <td>{p.maintenance ? "Maintenance" : p.enabled ? "Enabled" : "Disabled"}</td>
-                        <td><input aria-label={`Priority for ${p.key}`} type="number" min="0" max="10000" value={value.priority} disabled={!isSuper || busy} onChange={(e) => edit(p.id, { priority: Number(e.target.value) })} /></td>
-                        <td><input aria-label={`Weight for ${p.key}`} type="number" min="0" max="10000" value={value.weight} disabled={!isSuper || busy} onChange={(e) => edit(p.id, { weight: Number(e.target.value) })} /></td>
+                        <td>{p.maintenance ? t("rt.maintenance") : p.enabled ? t("rt.enabled") : t("rt.disabled")}</td>
+                        <td><input aria-label={`${t("rt.priority")} ${p.key}`} type="number" min="0" max="10000" value={value.priority} disabled={!isSuper || busy} onChange={(e) => edit(p.id, { priority: Number(e.target.value) })} /></td>
+                        <td><input aria-label={`${t("rt.weight")} ${p.key}`} type="number" min="0" max="10000" value={value.weight} disabled={!isSuper || busy} onChange={(e) => edit(p.id, { weight: Number(e.target.value) })} /></td>
                       </tr>
                     );
                   })}
@@ -131,9 +131,9 @@ export default function ProjectRoutingPage() {
             </div>
           )}
           <div className="row" style={{ gap: ".75rem", marginTop: "1rem", flexWrap: "wrap" }}>
-            <button className="btn" disabled={!isSuper || busy || providers.length === 0} onClick={() => void save()}>{busy ? "Saving…" : "Save project rules"}</button>
-            <button className="btn ghost" disabled={!isSuper || busy || !configured} onClick={() => void reset()}>Use global routing</button>
-            {!isSuper && <span className="muted">Only Super Admin can change production routing.</span>}
+            <button className="btn" disabled={!isSuper || busy || providers.length === 0} onClick={() => void save()}>{busy ? t("rt.saving") : t("rt.save")}</button>
+            <button className="btn ghost" disabled={!isSuper || busy || !configured} onClick={() => void reset()}>{t("rt.useGlobal")}</button>
+            {!isSuper && <span className="muted">{t("rt.onlySuper")}</span>}
           </div>
         </>
       )}
