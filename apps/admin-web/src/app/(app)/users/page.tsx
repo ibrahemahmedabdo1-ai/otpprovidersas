@@ -9,6 +9,11 @@ type U = { id: string; email: string; name: string; role: string; status: string
 export default function Users() {
   const { user: me } = useApp();
   const [q, setQ] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [roleFilter, setRoleFilter] = useState("customer");
+  const [editUser, setEditUser] = useState<U | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editBusy, setEditBusy] = useState(false);
   const [rows, setRows] = useState<U[] | null>(null);
   const [err, setErr] = useState("");
   const [creditUser, setCreditUser] = useState<U | null>(null);
@@ -18,12 +23,17 @@ export default function Users() {
   const [creditConfirmed, setCreditConfirmed] = useState(false);
   const [creditBusy, setCreditBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const load = useCallback(async (query: string) => {
+  const load = useCallback(async (query: string, status = statusFilter, role = roleFilter) => {
     setRows(null); setErr("");
-    const r = await api<U[]>("GET", `/v1/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`);
+    const p = new URLSearchParams();
+    if (query) p.set("q", query);
+    if (status) p.set("status", status);
+    if (role) p.set("role", role);
+    const suffix = p.toString();
+    const r = await api<U[]>("GET", "/v1/admin/users" + (suffix ? "?" + suffix : ""));
     if (r.ok && r.data) setRows(r.data); else { setRows([]); setErr(errorText(r)); }
-  }, []);
-  useEffect(() => { void load(""); }, [load]);
+  }, [statusFilter, roleFilter]);
+  useEffect(() => { void load(q.trim(), statusFilter, roleFilter); }, [load, q, statusFilter, roleFilter]);
   async function sendReset(u: U) {
     if (!window.confirm("Email a one-time password reset link (valid 1 hour) to " + u.email + "?")) return;
     setErr(""); setNotice("");
@@ -34,7 +44,7 @@ export default function Users() {
     setErr("");
     const r = await api("POST", `/v1/admin/users/${u.id}/status`, { status: u.status === "active" ? "suspended" : "active" });
     if (!r.ok) setErr(errorText(r));
-    await load(q.trim());
+    await load(q.trim(), statusFilter, roleFilter);
   }
   async function submitCredit(e: FormEvent) {
     e.preventDefault();
@@ -47,12 +57,33 @@ export default function Users() {
       setCreditUser(null); setCreditReason(""); setCreditConfirmed(false); await load(q.trim());
     } else setErr(errorText(r));
   }
-  function search(e: FormEvent) { e.preventDefault(); void load(q.trim()); }
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault(); if (!editUser) return;
+    setEditBusy(true); setErr(""); setNotice("");
+    const r = await api("PATCH", "/v1/admin/users/" + editUser.id, { name: editName.trim() });
+    setEditBusy(false);
+    if (r.ok) { setNotice("Customer name updated."); setEditUser(null); await load(q.trim(), statusFilter, roleFilter); }
+    else setErr(errorText(r));
+  }
+  async function deleteCustomer(u: U) {
+    if (!window.confirm("Delete customer " + u.email + "? Login will be disabled and the account anonymized. Accounts with financial history cannot be deleted.")) return;
+    setErr(""); setNotice("");
+    const r = await api("DELETE", "/v1/admin/users/" + u.id);
+    if (r.ok) { setNotice("Customer account closed and anonymized; financial records were preserved."); await load(q.trim(), statusFilter, roleFilter); }
+    else setErr(errorText(r));
+  }
+  function search(e: FormEvent) { e.preventDefault(); void load(q.trim(), statusFilter, roleFilter); }
   return (
     <>
       <div className="pagehead"><h1>Users</h1><p>Password hashes, secrets and MFA data are never shown. A Super Admin can manage accounts and grant paid or bonus wallet credit. Every grant is recorded in the immutable ledger.</p></div>
       <form className="row" onSubmit={search} role="search">
         <input aria-label="Search by email or name" placeholder="Email or name" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />
+        <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">All statuses</option><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="closed">Closed / deleted</option>
+        </select>
+        <select aria-label="Filter by role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+          <option value="customer">Customers</option><option value="">All roles</option><option value="admin_staff">Admin staff</option><option value="support_staff">Support staff</option><option value="super_admin">Super Admin</option>
+        </select>
         <button className="btn" type="submit">Search</button>
       </form>
       {err && <Alert>{err}</Alert>}{notice && <Alert kind="ok">{notice}</Alert>}
@@ -60,9 +91,22 @@ export default function Users() {
         <div className="tablewrap"><table>
           <thead><tr><th scope="col">Email</th><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Organization</th><th scope="col">Available balance</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead>
           <tbody>{rows.map((u) => (
-            <tr key={u.id}><td>{u.email}</td><td>{u.name}</td><td>{ROLE_LABEL[u.role] ?? u.role}</td><td><span className={`chip ${u.status === "active" ? "ok" : u.status === "suspended" ? "bad" : "warn"}`}>{u.status}</span></td><td>{u.organization ?? ""}</td><td dir="ltr">${u.availableUsd}</td><td>{fmtDate(u.createdAt)}</td><td>{u.role === "customer" && u.status === "active" ? <button className="btn small" onClick={() => void sendReset(u)}>Send reset link</button> : null} {me?.role === "super_admin" && u.role === "customer" && u.status === "active" ? <><button className="btn small" onClick={() => { setCreditUser(u); setCreditAmount("5.00"); setCreditBucket("promo"); setCreditReason(""); setCreditConfirmed(false); }}>Add credit</button>{" "}<button className="btn small ghost" onClick={() => { setCreditUser(u); setCreditAmount("5.00"); setCreditBucket("promo"); setCreditReason("Welcome bonus"); setCreditConfirmed(false); }}>Welcome bonus</button></> : null} {me?.role === "super_admin" && u.role !== "super_admin" && u.id !== me.id && (u.status === "active" || u.status === "suspended") ? <button className="btn small" onClick={() => void toggle(u)}>{u.status === "active" ? "Suspend" : "Reactivate"}</button> : ""}</td></tr>
+            <tr key={u.id}><td>{u.email}</td><td>{u.name}</td><td>{ROLE_LABEL[u.role] ?? u.role}</td><td><span className={`chip ${u.status === "active" ? "ok" : u.status === "suspended" ? "bad" : "warn"}`}>{u.status}</span></td><td>{u.organization ?? ""}</td><td dir="ltr">${u.availableUsd}</td><td>{fmtDate(u.createdAt)}</td><td>{u.role === "customer" && u.status === "active" ? <button className="btn small" onClick={() => void sendReset(u)}>Send reset link</button> : null} {me?.role === "super_admin" && u.role === "customer" && u.status === "active" ? <><button className="btn small" onClick={() => { setCreditUser(u); setCreditAmount("5.00"); setCreditBucket("promo"); setCreditReason(""); setCreditConfirmed(false); }}>Add credit</button>{" "}<button className="btn small ghost" onClick={() => { setCreditUser(u); setCreditAmount("5.00"); setCreditBucket("promo"); setCreditReason("Welcome bonus"); setCreditConfirmed(false); }}>Welcome bonus</button></> : null} {me?.role === "super_admin" && u.role === "customer" && u.status !== "closed" ? <>
+              <button className="btn small" onClick={() => { setEditUser(u); setEditName(u.name || ""); }}>Edit</button>{" "}
+              <button className="btn small" onClick={() => void toggle(u)}>{u.status === "active" ? "Suspend" : "Activate"}</button>{" "}
+              <button className="btn small ghost" onClick={() => void deleteCustomer(u)}>Delete</button>
+            </> : null}</td></tr>
           ))}</tbody>
         </table></div>
+      )}
+      {editUser && (
+        <div className="card" role="dialog" aria-modal="true" aria-label="Edit customer">
+          <h2>Edit customer</h2><p>{editUser.email}</p>
+          <form onSubmit={(e) => void saveEdit(e)}>
+            <label htmlFor="edit-customer-name">Customer name</label><input id="edit-customer-name" value={editName} onChange={(e) => setEditName(e.target.value)} minLength={2} maxLength={100} required />
+            <div className="row"><button className="btn" type="submit" disabled={editBusy || editName.trim().length < 2}>{editBusy ? "Saving…" : "Save changes"}</button><button className="btn ghost" type="button" disabled={editBusy} onClick={() => setEditUser(null)}>Cancel</button></div>
+          </form>
+        </div>
       )}
       {creditUser && (
         <div className="card" role="dialog" aria-modal="true" aria-label="Add customer wallet credit">
