@@ -67,4 +67,32 @@ SELECT DISTINCT ON (w.otp_delivery_id) w.otp_delivery_id,w.id,w.message_id,w.dev
     RAISE EXCEPTION 'expected exactly the pending delivery, got % rows', n;
   END IF;
 END $$;
+
+-- A duplicate delivered receipt/reconciliation must never charge the same OTP twice.
+DO $charge$
+DECLARE
+  v_user uuid; v_org uuid; v_wallet uuid; v_project uuid; v_provider uuid;
+  v_request uuid; v_delivery uuid; first_charge boolean; second_charge boolean;
+  paid bigint; reserved bigint; ledger_count integer;
+BEGIN
+  INSERT INTO users(email,role,status) VALUES ('wa-charge-idem@x.co','customer','active') RETURNING id INTO v_user;
+  INSERT INTO organizations(name,owner_user_id) VALUES ('WA Charge Idempotency',v_user) RETURNING id INTO v_org;
+  INSERT INTO wallets(organization_id) VALUES (v_org) RETURNING id INTO v_wallet;
+  INSERT INTO projects(organization_id,name) VALUES (v_org,'WA Charge Idempotency') RETURNING id INTO v_project;
+  INSERT INTO providers(key,channel,kind) VALUES ('wa_charge_idem_test','whatsapp','PERSONAL_LINKED_DEVICE') RETURNING id INTO v_provider;
+  PERFORM post_ledger_entry(v_wallet,'deposit','paid',500,'wa-charge-idem-seed');
+  INSERT INTO otp_requests(project_id,wallet_id,mode,channel,recipient_hash,recipient_encrypted,code_hash,max_attempts,expires_at,correlation_id)
+    VALUES(v_project,v_wallet,'live','whatsapp','h','e','c',5,now()+interval '5 minutes','wa-charge-idem') RETURNING id INTO v_request;
+  INSERT INTO otp_deliveries(otp_request_id,provider_id,status) VALUES(v_request,v_provider,'delivered') RETURNING id INTO v_delivery;
+  PERFORM reserve_for_delivery(v_wallet,v_delivery,100);
+  first_charge := charge_confirmed_delivery(v_wallet,v_delivery,100);
+  second_charge := charge_confirmed_delivery(v_wallet,v_delivery,100);
+  SELECT paid_micro_usd,reserved_micro_usd INTO paid,reserved FROM wallets WHERE id=v_wallet;
+  SELECT count(*)::int INTO ledger_count FROM ledger_entries WHERE reference_type='otp_delivery' AND reference_id=v_delivery::text AND idempotency_key IN ('charge:'||v_delivery,'release:'||v_delivery);
+  IF first_charge IS DISTINCT FROM true OR second_charge IS DISTINCT FROM false OR paid <> 400 OR reserved <> 0 OR ledger_count <> 2 THEN
+    RAISE EXCEPTION 'duplicate delivery charge protection failed: first %, second %, paid %, reserved %, ledger rows %',
+      first_charge,second_charge,paid,reserved,ledger_count;
+  END IF;
+END $charge$;
+
 ROLLBACK;
