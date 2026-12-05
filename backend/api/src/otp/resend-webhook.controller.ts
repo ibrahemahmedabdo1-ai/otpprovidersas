@@ -12,7 +12,7 @@ export class ResendWebhookController {
 
   @Post()
   @HttpCode(200)
-  receive(@Req() req: RawBodyRequest) {
+  async receive(@Req() req: RawBodyRequest) {
     const headers = {
       "svix-id": req.header("svix-id") ?? undefined,
       "svix-timestamp": req.header("svix-timestamp") ?? undefined,
