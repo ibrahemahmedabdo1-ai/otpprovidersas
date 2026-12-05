@@ -8,7 +8,7 @@ type Coupon = { id: string; code: string; name: string; creditMicroUsd: string; 
 const usd = (micro: string) => `$${(Number(micro) / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 4 })}`;
 
 export default function Coupons() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const isSuper = user?.role === "super_admin";
   const [items, setItems] = useState<Coupon[] | null>(null);
   const [msg, setMsg] = useState<{ k: "ok" | "error"; t: string } | null>(null);
@@ -36,7 +36,7 @@ export default function Coupons() {
   }
   return (
     <>
-      <div className="pagehead"><h1>Coupons</h1><p>A coupon adds promotional credit to a customer wallet. The Super Admin chooses the amount, how many times it can be used in total and per customer, and when it expires. Every change is written to the audit log.</p></div>
+      <div className="pagehead"><h1>{t("nav.coupons")}</h1><p>A coupon adds promotional credit to a customer wallet. The Super Admin chooses the amount, how many times it can be used in total and per customer, and when it expires. Every change is written to the audit log.</p></div>
       {msg && <Alert kind={msg.k}>{msg.t}</Alert>}
       {isSuper ? (
         <form className="row" onSubmit={add}>
