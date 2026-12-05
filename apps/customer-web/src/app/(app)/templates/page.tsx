@@ -1,14 +1,14 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import {useApp} from "../../../components/Providers";
 import {Alert,Empty,Loading} from "../../../components/ui";
 import {api,errorText,type Project} from "../../../lib/api";
 type T={id:string;channel:string;locale:string;name:string;subject:string;body:string;status:string;version:number;reviewNote:string|null};
 export default function Templates(){
- const {locale}=useApp();const ar=locale==="ar";const [projects,setProjects]=useState<Project[]|null>(null);const [rows,setRows]=useState<T[]>([]);const [projectId,setProjectId]=useState("");const [channel,setChannel]=useState("email");const [name,setName]=useState("");const [subject,setSubject]=useState("Your verification code");const [body,setBody]=useState("Your verification code is {code}. It expires in {expiry_minutes} minutes.");const [err,setErr]=useState("");const [ok,setOk]=useState("");
- async function load(p:string){if(!p)return;const r=await api<T[]>("GET",`/v1/console/otp-templates?projectId=${p}`);if(r.ok&&r.data)setRows(r.data);else setErr(errorText(r));}
+ const {locale,t}=useApp();const ar=locale==="ar";const [projects,setProjects]=useState<Project[]|null>(null);const [rows,setRows]=useState<T[]>([]);const [projectId,setProjectId]=useState("");const [channel,setChannel]=useState("email");const [name,setName]=useState("");const [subject,setSubject]=useState("Your verification code");const [body,setBody]=useState("Your verification code is {code}. It expires in {expiry_minutes} minutes.");const [err,setErr]=useState("");const [ok,setOk]=useState("");
+ async function load(p:string){if(!p)return;const r=await api<T[]>("GET",`/v1/console/otp-templates?projectId=${p}`);if(r.ok&&r.data)setRows(r.data);else setErr(errorText(t,r));}
  useEffect(()=>{void api<Project[]>("GET","/v1/console/projects").then(r=>{if(r.ok&&r.data){setProjects(r.data);if(r.data[0]){setProjectId(r.data[0].id);void load(r.data[0].id);}}else setErr(errorText(r));});},[]);
- async function submit(e:React.FormEvent){e.preventDefault();setErr("");setOk("");const r=await api("POST","/v1/console/otp-templates",{projectId,channel,locale,name,subject,body});if(r.ok){setOk(ar?"تم إرسال القالب للمراجعة. لن يُستخدم قبل اعتماده.":"Template submitted for review. It will not be used until approved.");setName("");await load(projectId);}else setErr(errorText(r));}
+ async function submit(e:FormEvent){e.preventDefault();setErr("");setOk("");const r=await api("POST","/v1/console/otp-templates",{body:{projectId,channel,locale,name,subject,body}});if(r.ok){setOk(ar?"تم إرسال القالب للمراجعة. لن يُستخدم قبل اعتماده.":"Template submitted for review. It will not be used until approved.");setName("");await load(projectId);}else setErr(errorText(r));}
  return <><div className="pagehead"><h1>{ar?"قوالب OTP":"OTP message templates"}</h1><p>{ar?"أنشئ قوالب البريد وواتساب. كل قالب مخصص يحتاج موافقة الإدارة قبل استخدامه.":"Create Email and WhatsApp templates. Every custom template requires admin approval before use."}</p></div>
  {err&&<Alert>{err}</Alert>}{ok&&<Alert kind="ok">{ok}</Alert>}
  {projects===null?<Loading/>:projects.length===0?<Empty title={ar?"أنشئ مشروعًا أولًا":"Create a project first"}/>:<>
