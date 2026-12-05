@@ -56,6 +56,16 @@ BEGIN
     AND (NOT EXISTS (SELECT 1 FROM project_provider_routes rr WHERE rr.project_id = v_project AND rr.channel = 'email')
       OR r.provider_id IS NOT NULL);
   IF v_candidates <> 0 THEN RAISE EXCEPTION 'disabled explicit route must fail closed, not fall back globally'; END IF;
-END $$;
+
+  DELETE FROM project_provider_routes WHERE project_id = v_project AND channel = 'email';
+  SELECT count(*) INTO v_candidates
+  FROM providers p
+  LEFT JOIN project_provider_routes r
+    ON r.project_id = v_project AND r.provider_id = p.id AND r.channel = 'email' AND r.enabled = true
+  WHERE p.id = v_provider
+    AND (NOT EXISTS (SELECT 1 FROM project_provider_routes rr WHERE rr.project_id = v_project AND rr.channel = 'email')
+      OR r.provider_id IS NOT NULL);
+  IF v_candidates <> 1 THEN RAISE EXCEPTION 'removing project rules should restore global fallback'; END IF;
+END $;
 
 ROLLBACK;
