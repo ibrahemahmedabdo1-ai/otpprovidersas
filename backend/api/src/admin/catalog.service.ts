@@ -281,6 +281,11 @@ export class CatalogService {
         const valid = await tx.query("SELECT id FROM providers WHERE id = ANY($1::uuid[]) AND channel=$2", [ids, channel]);
         if (valid.rowCount !== ids.length) bad({ routes: "every provider must exist and match the selected channel" });
       }
+      if (routes.length === 0) {
+        await tx.query("DELETE FROM project_provider_routes WHERE project_id=$1::uuid AND channel=$2", [projectId, channel]);
+        await writeAudit(tx, { actorId: c.userId, action: "project.routing_reset", subjectType: "project", subjectId: projectId, ip, meta: { channel, mode: "global_priority" } });
+        return;
+      }
       await tx.query("UPDATE project_provider_routes SET enabled=false, updated_by=$3, updated_at=now() WHERE project_id=$1::uuid AND channel=$2", [projectId, channel, c.userId]);
       for (const route of routes) {
         await tx.query(`INSERT INTO project_provider_routes(project_id,provider_id,channel,enabled,priority,weight,created_by,updated_by)
