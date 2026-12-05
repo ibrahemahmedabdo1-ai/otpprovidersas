@@ -28,7 +28,7 @@ export default function Tickets() {
       {err && <Alert>{err}</Alert>}
       <section className="card">
         <h2>{t("tk.inbound")}</h2>
-        {emails === null ? <Loading /> : emails.length === 0 ? <Empty title={{t("tk.noEmails")}} body="Emails sent to support@otpprovider.com will appear here after the Resend email.received webhook is enabled." /> : (
+        {emails === null ? <Loading /> : emails.length === 0 ? <Empty title={t("tk.noEmails")} body={t("tk.emailHint")} /> : (
           <div className="tablewrap"><table>
             <thead><tr><th scope="col">{t("tk.from")}</th><th scope="col">{t("tk.subjectPreview")}</th><th scope="col">{t("tk.received")}</th><th scope="col">{t("tk.status")}</th><th scope="col">{t("tk.ticket")}</th></tr></thead>
             <tbody>{emails.map((e) => (
@@ -39,7 +39,7 @@ export default function Tickets() {
       </section>
       <section className="card">
         <h2>{t("tk.customers")}</h2>
-        {rows === null ? <Loading /> : rows.length === 0 ? <Empty title={{t("tk.noTickets")}} /> : (
+        {rows === null ? <Loading /> : rows.length === 0 ? <Empty title={t("tk.noTickets")} /> : (
           <div className="tablewrap"><table>
             <thead><tr><th scope="col">Subject</th><th scope="col">Organization</th><th scope="col">{t("tk.status")}</th><th scope="col">Priority</th><th scope="col">Assignee</th><th scope="col">Updated</th></tr></thead>
             <tbody>{rows.map((t) => (
