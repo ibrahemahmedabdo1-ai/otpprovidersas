@@ -216,8 +216,8 @@ export class TicketsService {
         const htmlBody = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>OTPProvider Support</h2><p>Our team replied to your request: <strong>${safe(String(recipient.rows[0].subject))}</strong></p><p style="white-space:pre-wrap">${safe(message)}</p><p>Reply to this email to continue the conversation.</p></div>`;
         try {
           const sent = await fetch("https://api.resend.com/emails", {
-            method: "POST", headers: { authorization: `Bearer ${email}`, "content-type": "application/json" },
-            body: JSON.stringify({ from, to: [recipient.rows[0].email], subject: `Re: ${String(recipient.rows[0].subject).slice(0,150)}`, text: bodyText, html: htmlBody }),
+            method: "POST", headers: { authorization: `Bearer ${email}`, "content-type": "application/json", "Idempotency-Key": `support-reply-${result.id}` },
+            body: JSON.stringify({ from, to: [recipient.rows[0].email], reply_to: ["support@otpprovider.com"], subject: `Re: ${String(recipient.rows[0].subject).slice(0,150)}`, text: bodyText, html: htmlBody }),
             signal: AbortSignal.timeout(12000),
           });
           if (!sent.ok) console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ status: sent.status, ticketId: id }));
