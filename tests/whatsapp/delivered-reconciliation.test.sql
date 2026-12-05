@@ -4,7 +4,7 @@
 -- The query between the markers MUST equal UNBILLED_DELIVERED_RECEIPTS_SQL in
 -- backend/api/src/otp/whatsapp-receipt-rules.ts (enforced by a unit test).
 BEGIN;
-DO $$
+DO $charge$$
 DECLARE
   v_user uuid; v_org uuid; v_wallet uuid; v_project uuid; v_provider uuid;
   v_device uuid := gen_random_uuid();
@@ -93,6 +93,6 @@ BEGIN
     RAISE EXCEPTION 'duplicate delivery charge protection failed: first %, second %, paid %, reserved %, ledger rows %',
       first_charge,second_charge,paid,reserved,ledger_count;
   END IF;
-END $;
+END $charge$;
 
 ROLLBACK;
