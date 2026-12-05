@@ -138,8 +138,19 @@ export class TicketsService {
     if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
     const inboxEvent=e.type==="inbox.email.received";
     if(!inboxEvent) {
-      const recipients=Array.isArray(data.to)?data.to.map((x:unknown)=>String(x).toLowerCase()):[];
-      if(!recipients.some((x:string)=>x.includes("support@otpprovider.com"))) return {ok:true,ignored:true};
+      // Resend Receiving payloads normally use string[], but normalize string,
+      // array, and object-shaped recipient values to avoid silently dropping mail.
+      const rawRecipients = data.to ?? data.recipients ?? data.email?.to ?? [];
+      const recipients = (Array.isArray(rawRecipients) ? rawRecipients : [rawRecipients])
+        .flatMap((value: unknown) => {
+          if (typeof value === "string") return [value.toLowerCase()];
+          if (value && typeof value === "object") {
+            const item = value as Record<string, unknown>;
+            return [item.email, item.address].filter((x): x is string => typeof x === "string").map(x => x.toLowerCase());
+          }
+          return [];
+        });
+      if(!recipients.some((x:string)=>x.replace(/[<>]/g,"").includes("support@otpprovider.com"))) return {ok:true,ignored:true};
     }
     let inboxId:string|null=null,threadId:string|null=null;
     let fetchUrl=`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`;
