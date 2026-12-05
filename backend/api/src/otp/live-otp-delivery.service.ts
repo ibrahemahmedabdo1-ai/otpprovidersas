@@ -14,6 +14,7 @@ import { classifyResendEvent } from "./resend-webhook-rules";
 import { isBillableWhatsAppReceipt, UNBILLED_DELIVERED_RECEIPTS_SQL } from "./whatsapp-receipt-rules";
 import { countryForE164 } from "./phone-country-pricing";
 import { isEmailCustomerSendEnabled } from "./live-send-gates";
+import { builtInOtpTemplate, renderOtpTemplate } from "./otp-template-render";
 
 type LiveSendInput = { channel: "email" | "whatsapp"; to: string; locale: string };
 const json = (value: unknown) => JSON.stringify(value);
@@ -34,12 +35,8 @@ export class LiveOtpDeliveryService {
   private async renderTemplate(projectId:string,channel:"email"|"whatsapp",locale:string,code:string,ttlSeconds:number) {
     const r=await this.db.pool.query("SELECT subject,body FROM otp_message_templates WHERE project_id=$1::uuid AND channel=$2 AND locale=$3 AND status='approved' AND is_default=true LIMIT 1",[projectId,channel,locale]);
     const row=r.rows[0];
-    const fallback=channel==="email"
-      ? {subject:"Your OTPProvider verification code",body:"Your verification code is: {code}\n\nIt expires in {expiry_minutes} minutes. If you did not request this code, ignore this email."}
-      : {subject:"",body:"OTPProvider verification code: {code}. It expires in {expiry_minutes} minutes. Do not share this code."};
-    const source=row??fallback;
-    const render=(v:string)=>String(v).replaceAll("{code}",code).replaceAll("{app_name}","OTPProvider").replaceAll("{expiry_minutes}",String(Math.ceil(ttlSeconds/60)));
-    return {subject:render(String(source.subject??fallback.subject)),body:render(String(source.body??fallback.body))};
+    const source=row ? {subject:String(row.subject??""),body:String(row.body??"")} : builtInOtpTemplate(channel,locale);
+    return renderOtpTemplate(source,code,ttlSeconds);
   }
 
   private async sendEmail(to: string, code: string, ttlSeconds: number, requestId: string, projectId:string, locale="en") {
