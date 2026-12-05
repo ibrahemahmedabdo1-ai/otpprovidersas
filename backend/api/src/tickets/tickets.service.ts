@@ -115,10 +115,11 @@ export class TicketsService {
     const apiKey = process.env.RESEND_API_KEY ?? "";
     if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
     const inboxEvent=e.type==="inbox.email.received";
+    let inboxId:string|null=null,threadId:string|null=null;
     let fetchUrl=`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`;
     if(inboxEvent) {
-      const inboxId=typeof data.inbox_id==="string"?data.inbox_id:"";
-      const threadId=typeof data.thread_id==="string"?data.thread_id:"";
+      inboxId=typeof data.inbox_id==="string"?data.inbox_id:null;
+      threadId=typeof data.thread_id==="string"?data.thread_id:null;
       const expectedInbox=process.env.RESEND_SUPPORT_INBOX_ID??"68c9e270-af05-4298-b80e-7377b0fe019e";
       if(inboxId!==expectedInbox||!threadId||data.email?.direction!=="inbound") return {ok:true,ignored:true};
       fetchUrl=`https://api.resend.com/inboxes/${encodeURIComponent(inboxId)}/threads/${encodeURIComponent(threadId)}/emails/${encodeURIComponent(emailId)}`;
@@ -136,9 +137,9 @@ export class TicketsService {
     const body = rawText.replace(/\u0000/g,"").trim().slice(0,5000) || "(No readable message body)";
     return this.db.tx(async (c) => {
       const claimed = await c.query(
-        `INSERT INTO support_inbound_emails(resend_email_id,resend_event_id,from_email,subject,body_text,status)
-         VALUES($1,$2,$3,$4,$5,'unmatched') ON CONFLICT DO NOTHING RETURNING id`,
-        [emailId,eventId,address,subject,body]
+        `INSERT INTO support_inbound_emails(resend_email_id,resend_event_id,from_email,subject,body_text,status,resend_inbox_id,resend_thread_id,resend_message_id)
+         VALUES($1,$2,$3,$4,$5,'unmatched',$6,$7,$8) ON CONFLICT DO NOTHING RETURNING id`,
+        [emailId,eventId,address,subject,body,inboxId,threadId,typeof mail.message_id==='string'?mail.message_id:null]
       );
       if (!claimed.rows[0]) return { ok: true, duplicate: true };
       const user = await c.query(
@@ -231,26 +232,32 @@ export class TicketsService {
     });
     if (!internal) {
       const recipient = await this.db.pool.query(
-        `SELECT u.email,t.subject FROM tickets t JOIN users u ON u.id=t.created_by WHERE t.id=$1::uuid`,
+        "SELECT u.email,t.subject,ie.from_email,ie.resend_inbox_id,ie.resend_thread_id,ie.resend_email_id FROM tickets t JOIN users u ON u.id=t.created_by LEFT JOIN LATERAL (SELECT from_email,resend_inbox_id,resend_thread_id,resend_email_id FROM support_inbound_emails WHERE ticket_id=t.id AND resend_thread_id IS NOT NULL ORDER BY received_at DESC LIMIT 1) ie ON true WHERE t.id=$1::uuid",
         [id]
       );
-      const to=String(recipient.rows[0]?.email??"").toLowerCase();
+      const to=String(recipient.rows[0]?.from_email??recipient.rows[0]?.email??"").toLowerCase();
       const apiKey=process.env.RESEND_API_KEY??"",from=process.env.EMAIL_FROM??"";
       let status:"not_configured"|"failed"|"sent"="not_configured",resendMessageId:string|null=null;
-      if(to&&apiKey&&from) {
+      if(to&&apiKey) {
         const safe=(v:string)=>v.replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]??ch));
         const subject=String(recipient.rows[0]?.subject??"Support request").slice(0,150);
+        const html="<div style=\"font-family:Arial,sans-serif;max-width:640px;margin:auto\"><h2>OTPProvider Support</h2><p>Our team replied to your request: <strong>"+safe(subject)+"</strong></p><p style=\"white-space:pre-wrap\">"+safe(message)+"</p><p>Reply to this email to continue the conversation.</p></div>";
         try {
-          const sent=await fetch("https://api.resend.com/emails",{
-            method:"POST",headers:{authorization:`Bearer ${apiKey}`,"content-type":"application/json","Idempotency-Key":`support-reply-${result.id}`},
-            body:JSON.stringify({from,to:[to],reply_to:["support@otpprovider.com"],subject:`Re: ${subject}`,text:message,html:`<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>OTPProvider Support</h2><p>Our team replied to your request: <strong>${safe(subject)}</strong></p><p style="white-space:pre-wrap">${safe(message)}</p><p>Reply to this email to continue the conversation.</p></div>`}),
-            signal:AbortSignal.timeout(12000)
+          const inboxId=recipient.rows[0]?.resend_inbox_id,threadId=recipient.rows[0]?.resend_thread_id,emailId=recipient.rows[0]?.resend_email_id;
+          const isThreaded=typeof inboxId==="string"&&typeof threadId==="string"&&typeof emailId==="string";
+          const url=isThreaded
+            ? "https://api.resend.com/inboxes/"+encodeURIComponent(inboxId)+"/threads/"+encodeURIComponent(threadId)+"/emails/"+encodeURIComponent(emailId)+"/reply"
+            : "https://api.resend.com/emails";
+          const payload=isThreaded?{text:message,html}:{from,to:[to],reply_to:["support@otpprovider.com"],subject:"Re: "+subject,text:message,html,tags:[{name:"service",value:"support"},{name:"ticket_id",value:id}]};
+          const sent=await fetch(url,{
+            method:"POST",headers:{authorization:"Bearer "+apiKey,"content-type":"application/json","Idempotency-Key":"support-reply-"+result.id,"user-agent":"OTPProvider-Support/1.0"},
+            body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)
           });
-          const payload=await sent.json().catch(()=>({})) as Record<string,unknown>;
-          if(sent.ok&&typeof payload.id==="string"){status="sent";resendMessageId=payload.id;}
+          const response=await sent.json().catch(()=>({})) as Record<string,unknown>;
+          if(sent.ok&&typeof response.id==="string"){status="sent";resendMessageId=response.id;}
           else status="failed";
         } catch { status="failed"; }
-      }
+      } else if(to&&from) { status="failed"; }
       await this.db.pool.query(
         `INSERT INTO support_outbound_emails(ticket_id,ticket_message_id,recipient_email,resend_message_id,status,sent_at)
          VALUES($1::uuid,$2::uuid,$3,NULLIF($4,''),$5,CASE WHEN $5='sent' THEN now() ELSE NULL END)
