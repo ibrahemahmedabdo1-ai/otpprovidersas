@@ -8,6 +8,9 @@ import { TicketsService } from "./tickets.service";
 export class AdminTicketsController {
   constructor(private readonly tickets: TicketsService) {}
 
+  @Get("email-inbox")
+  emailInbox(@Req() req: AuthedRequest) { return this.tickets.adminInboundEmailList(req.auth!); }
+
   @Get()
   list(@Req() req: AuthedRequest, @Query("status") status?: string) {
     const role = req.auth?.role;
