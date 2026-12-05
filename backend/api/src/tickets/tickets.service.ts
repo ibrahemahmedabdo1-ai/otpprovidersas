@@ -94,6 +94,54 @@ export class TicketsService {
     });
   }
 
+  /** Ingest a verified Resend email.received event. Email bodies are untrusted text; they never trigger actions. */
+  async handleInboundResendEvent(event: unknown) {
+    const e = (event ?? {}) as Record<string, any>;
+    const data = (e.data ?? {}) as Record<string, any>;
+    const emailId = typeof data.email_id === "string" ? data.email_id : "";
+    const eventId = typeof e.id === "string" ? e.id : "";
+    if (!emailId || !eventId || !/^[A-Za-z0-9_-]{6,160}$/.test(emailId) || !/^[A-Za-z0-9_-]{6,160}$/.test(eventId)) {
+      return { ok: true, ignored: true };
+    }
+    const apiKey = process.env.RESEND_API_KEY ?? "";
+    if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
+    const response = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`, {
+      headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new ServiceUnavailableException({ error: "inbound_email_fetch_failed" });
+    const mail = await response.json() as Record<string, any>;
+    const fromRaw = typeof mail.from === "string" ? mail.from : (typeof data.from === "string" ? data.from : "");
+    const address = fromRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? "";
+    if (!address) return { ok: true, ignored: true };
+    const subject = (typeof mail.subject === "string" ? mail.subject : typeof data.subject === "string" ? data.subject : "Support request").trim().slice(0,150) || "Support request";
+    const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? mail.html.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ") : "";
+    const body = rawText.replace(/\u0000/g,"").trim().slice(0,5000) || "(No readable message body)";
+    return this.db.tx(async (c) => {
+      const claimed = await c.query(
+        `INSERT INTO support_inbound_emails(resend_email_id,resend_event_id,from_email,subject,body_text,status)
+         VALUES($1,$2,$3,$4,$5,'unmatched') ON CONFLICT DO NOTHING RETURNING id`,
+        [emailId,eventId,address,subject,body]
+      );
+      if (!claimed.rows[0]) return { ok: true, duplicate: true };
+      const user = await c.query(
+        `SELECT u.id,o.id AS organization_id FROM users u JOIN organizations o ON o.owner_user_id=u.id
+         WHERE lower(u.email)=lower($1) AND u.role='customer' AND u.status='active' AND u.email_verified_at IS NOT NULL LIMIT 1`,
+        [address]
+      );
+      if (!user.rows[0]) return { ok: true, unmatched: true };
+      const orgId = String(user.rows[0].organization_id), userId = String(user.rows[0].id);
+      await c.query("SELECT pg_advisory_xact_lock(hashtext($1::text))", [`tickets:${orgId}`]);
+      const open = await c.query("SELECT count(*)::int AS n FROM tickets WHERE organization_id=$1::uuid AND status NOT IN ('closed','resolved')", [orgId]);
+      if (Number(open.rows[0]?.n ?? 0) >= MAX_OPEN_PER_ORG) return { ok: true, unmatched: true, reason: "open_ticket_limit" };
+      const ticket = await c.query("INSERT INTO tickets(organization_id,created_by,subject) VALUES($1::uuid,$2::uuid,$3) RETURNING id", [orgId,userId,subject]);
+      const conversation = await c.query("INSERT INTO conversations(ticket_id,organization_id) VALUES($1::uuid,$2::uuid) RETURNING id", [ticket.rows[0].id,orgId]);
+      await c.query("INSERT INTO messages(conversation_id,author_id,reply_identity,internal,body) VALUES($1::uuid,$2::uuid,'self',false,$3)", [conversation.rows[0].id,userId,body]);
+      await c.query("UPDATE support_inbound_emails SET ticket_id=$2::uuid,status='matched' WHERE id=$1::uuid", [claimed.rows[0].id,ticket.rows[0].id]);
+      await writeAudit(c,{actorId:userId,action:"ticket.created_from_email",subjectType:"ticket",subjectId:String(ticket.rows[0].id),meta:{inboundEmailId:emailId}});
+      return { ok: true, ticketId: String(ticket.rows[0].id) };
+    });
+  }
+
   // --------------------------------------------------------------------- staff
   async staffList(ctx: AuthContext, statusRaw: unknown) {
     this.staff(ctx);
