@@ -60,7 +60,7 @@ export class AdminService {
       "COALESCE(w.paid_micro_usd + w.promo_micro_usd - w.reserved_micro_usd, 0)::text AS available_micro_usd " +
       "FROM users u LEFT JOIN memberships m ON m.user_id = u.id AND m.role = 'owner' LEFT JOIN organizations o ON o.id = m.organization_id " +
       "LEFT JOIN wallets w ON w.organization_id = o.id " +
-      "WHERE ($1::text IS NULL OR u.email::text ILIKE $1::text ESCAPE '\\\\' OR u.display_name ILIKE $1::text ESCAPE '\\\\') " +
+      "WHERE ($1::text IS NULL OR u.email::text ILIKE $1::text OR u.display_name ILIKE $1::text ESCAPE '\\\\') " +
       "AND ($2::text IS NULL OR u.status = $2::text) AND ($3::text IS NULL OR u.role = $3::text) " +
       "ORDER BY u.created_at DESC LIMIT 500", [like, status, role]);
     return r.rows.map((u) => ({ id: u.id as string, email: u.email as string, name: u.display_name as string, role: u.role as string, status: u.status as string, organization: (u.organization as string | null) ?? null, availableUsd: microToUsd(BigInt(u.available_micro_usd ?? "0")), createdAt: u.created_at }));
