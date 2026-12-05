@@ -278,7 +278,7 @@ const ar: Partial<Record<Key, string>> = {
 };
 const ru: Partial<Record<Key, string>> = {
   "nav.overview": "Обзор", "nav.deposits": "Пополнения", "nav.users": "Пользователи", "nav.organizations": "Организации", "nav.pricing": "Цены", "nav.coupons": "Купоны",
-  "nav.providers": "Провайдеры", "nav.tickets": "Тикеты", "nav.webhooks": "Вебхуки", "nav.company": "Компания", "nav.audit": "Журнал аудита", "nav.reconciliation": "Сверка",
+  "nav.providers": "Провайдеры", "nav.systemMap": "Карта системы", "nav.tickets": "Тикеты", "nav.webhooks": "Вебхуки", "nav.company": "Компания", "nav.audit": "Журнал аудита", "nav.reconciliation": "Сверка",
   "nav.approvals": "Согласования", "nav.staff": "Сотрудники", "nav.translation": "Перевод", "nav.whatsapp": "WhatsApp", "nav.planned": "Ещё не готово",
   "shell.signOut": "Выйти", "shell.language": "Язык", "shell.skip": "К содержимому", "shell.mainNav": "Основная навигация",
   "shell.wrongTitle": "Не та консоль", "shell.wrongBody": "Этому аккаунту ({role}) нельзя входить в консоль {app}. Выйдите и используйте нужную.",
@@ -413,7 +413,7 @@ const ru: Partial<Record<Key, string>> = {
 };
 const es: Partial<Record<Key, string>> = {
   "nav.overview": "Resumen", "nav.deposits": "Depósitos", "nav.users": "Usuarios", "nav.organizations": "Organizaciones", "nav.pricing": "Precios", "nav.coupons": "Cupones",
-  "nav.providers": "Proveedores", "nav.tickets": "Tickets", "nav.webhooks": "Webhooks", "nav.company": "Empresa", "nav.audit": "Registro de auditoría", "nav.reconciliation": "Conciliación",
+  "nav.providers": "Proveedores", "nav.systemMap": "Mapa del sistema", "nav.tickets": "Tickets", "nav.webhooks": "Webhooks", "nav.company": "Empresa", "nav.audit": "Registro de auditoría", "nav.reconciliation": "Conciliación",
   "nav.approvals": "Aprobaciones", "nav.staff": "Personal", "nav.translation": "Traducción", "nav.whatsapp": "WhatsApp", "nav.planned": "Aún no disponible",
   "shell.signOut": "Cerrar sesión", "shell.language": "Idioma", "shell.skip": "Saltar al contenido", "shell.mainNav": "Navegación principal",
   "shell.wrongTitle": "Consola incorrecta", "shell.wrongBody": "Esta cuenta ({role}) no puede usar la consola {app}. Cierra sesión y usa la correcta.",
@@ -548,7 +548,7 @@ const es: Partial<Record<Key, string>> = {
 };
 const de: Partial<Record<Key, string>> = {
   "nav.overview": "Übersicht", "nav.deposits": "Einzahlungen", "nav.users": "Benutzer", "nav.organizations": "Organisationen", "nav.pricing": "Preise", "nav.coupons": "Gutscheine",
-  "nav.providers": "Anbieter", "nav.tickets": "Tickets", "nav.webhooks": "Webhooks", "nav.company": "Unternehmen", "nav.audit": "Audit-Protokoll", "nav.reconciliation": "Abgleich",
+  "nav.providers": "Anbieter", "nav.systemMap": "Systemkarte", "nav.tickets": "Tickets", "nav.webhooks": "Webhooks", "nav.company": "Unternehmen", "nav.audit": "Audit-Protokoll", "nav.reconciliation": "Abgleich",
   "nav.approvals": "Freigaben", "nav.staff": "Mitarbeiter", "nav.translation": "Übersetzung", "nav.whatsapp": "WhatsApp", "nav.planned": "Noch nicht gebaut",
   "shell.signOut": "Abmelden", "shell.language": "Sprache", "shell.skip": "Zum Inhalt springen", "shell.mainNav": "Hauptnavigation",
   "shell.wrongTitle": "Falsche Konsole", "shell.wrongBody": "Dieses Konto ({role}) darf die {app}-Konsole nicht nutzen. Abmelden und die richtige verwenden.",
@@ -683,7 +683,7 @@ const de: Partial<Record<Key, string>> = {
 };
 const zh: Partial<Record<Key, string>> = {
   "nav.overview": "概览", "nav.deposits": "充值", "nav.users": "用户", "nav.organizations": "组织", "nav.pricing": "价格", "nav.coupons": "优惠券",
-  "nav.providers": "服务商", "nav.tickets": "工单", "nav.webhooks": "Webhooks", "nav.company": "公司", "nav.audit": "审计日志", "nav.reconciliation": "对账",
+  "nav.providers": "服务商", "nav.systemMap": "系统地图", "nav.tickets": "工单", "nav.webhooks": "Webhooks", "nav.company": "公司", "nav.audit": "审计日志", "nav.reconciliation": "对账",
   "nav.approvals": "审批", "nav.staff": "员工", "nav.translation": "翻译", "nav.whatsapp": "WhatsApp", "nav.planned": "尚未开发",
   "shell.signOut": "退出登录", "shell.language": "语言", "shell.skip": "跳到内容", "shell.mainNav": "主导航",
   "shell.wrongTitle": "控制台不匹配", "shell.wrongBody": "此账号（{role}）不能使用 {app} 控制台。请退出并使用正确的控制台。",
