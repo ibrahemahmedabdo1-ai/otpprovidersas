@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Loading } from "../../../../components/ui";
 import { api, errorText, fmtDate } from "../../../../lib/api";
+import { useApp } from "../../../../components/Providers";
 
 type TicketMessage = { id: string; kind: "public" | "internal"; author: string; body: string; createdAt: string };
 type Ticket = { id: string; subject: string; status: string; priority: string; requester: string; assignee: string | null; createdAt: string; updatedAt: string };
@@ -11,6 +12,7 @@ type Detail = { ticket: Ticket; messages: TicketMessage[] };
 const STATUSES = ["open", "pending_customer", "escalated", "resolved", "closed"];
 
 export default function AdminTicketPage() {
+  const { t } = useApp();
   const { id } = useParams<{ id: string }>();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [body, setBody] = useState("");
@@ -46,7 +48,7 @@ export default function AdminTicketPage() {
 
   return (
     <>
-      <p><Link href="/tickets">← All tickets</Link></p>
+      <p><Link href="/tickets">← {t("tk.all")}</Link></p>
       {err && <Alert>{err}</Alert>}
       {!detail ? (err ? null : <Loading />) : (
         <>
@@ -55,13 +57,13 @@ export default function AdminTicketPage() {
             <p>{detail.ticket.requester} · {detail.ticket.status.replaceAll("_", " ")} · {detail.ticket.priority} · {detail.ticket.assignee ?? "Unassigned"}</p>
           </div>
           <div className="row" style={{ gap: ".5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-            <button className="btn ghost small" disabled={busy} onClick={() => void post("assign")}>Assign to me</button>
+            <button className="btn ghost small" disabled={busy} onClick={() => void post("assign")}>{t("tk.assign")}</button>
             {STATUSES.map((status) => (
               <button key={status} className="btn ghost small" disabled={busy || detail.ticket.status === status} onClick={() => void post("status", { status })}>
                 Mark {status.replaceAll("_", " ")}
               </button>
             ))}
-            <button className="btn ghost small" disabled={busy} onClick={() => void load()}>Refresh</button>
+            <button className="btn ghost small" disabled={busy} onClick={() => void load()}>{t("tk.refresh")}</button>
           </div>
           <section aria-label="Ticket conversation">
             {detail.messages.map((m) => (
@@ -73,7 +75,7 @@ export default function AdminTicketPage() {
                 <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
               </article>
             ))}
-            {detail.messages.length === 0 && <div className="card muted">No messages in this ticket.</div>}
+            {detail.messages.length === 0 && <div className="card muted">{t("tk.noMessages")}</div>}
           </section>
           <section className="card">
             <div className="field">
@@ -84,7 +86,7 @@ export default function AdminTicketPage() {
               <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
               Internal note only
             </label>
-            <p className="hint">Do not request or paste passwords, API keys, OTP codes, or recovery codes.</p>
+            <p className="hint">{t("tk.security")}</p>
             <button className="btn" disabled={busy || !body.trim()} onClick={() => void send()}>{internal ? "Add internal note" : "Send reply"}</button>
           </section>
         </>
