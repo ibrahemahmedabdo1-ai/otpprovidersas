@@ -120,7 +120,7 @@ export class InvoiceService {
       "Invoice issuance does not add wallet credit. Payments are confirmed separately after receipt verification."
     ].filter(Boolean);
     const pdf = buildInvoicePdf(pdfLines);
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:`Bearer ${apiKey}`,"content-type":"application/json"},body:JSON.stringify({from,to:[i.email],subject,text,html:htmlBody,attachments:[{filename:`${i.invoice_number}.pdf`,content:pdf.toString("base64")}]}),signal:AbortSignal.timeout(12000)}) as unknown as {ok:boolean;status:number};
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:`Bearer ${apiKey}`,"content-type":"application/json","Idempotency-Key":`invoice-${id}`},body:JSON.stringify({from,to:[i.email],subject,text,html:htmlBody,attachments:[{filename:`${i.invoice_number}.pdf`,content:pdf.toString("base64")}]}),signal:AbortSignal.timeout(12000)}) as unknown as {ok:boolean;status:number};
     if(!response.ok) throw new ConflictException({error:"invoice_email_send_failed",providerStatus:response.status});
     await this.db.tx(async q=>{
       await q.query("UPDATE customer_invoices SET status=CASE WHEN status='draft' THEN 'sent' ELSE status END,sent_at=now(),updated_at=now() WHERE id=$1::uuid",[id]);
