@@ -9,7 +9,7 @@ type Job = { jobId: string; status: "queued" | "sending" | "accepted" | "failed"
 type Receipt = { messageId: string; events: { status: string; at: string }[] };
 const ERR: Record<string, string> = {
   gateway_token_not_configured: "The API has no WA_GATEWAY_TOKEN yet. Add the same gateway token in the API project settings.",
-  pairing_link_not_configured: "The gateway pairing page is not configured. Check its public Railway domain and pairing key."
+  pairing_link_not_configured: "The gateway pairing page is not configured. Check its public Railway domain and pairing key.",
   gateway_url_not_configured: "The WhatsApp provider has no gateway address configured.",
   gateway_unreachable: "The WhatsApp gateway did not answer. Try again in a minute.",
   recipient_not_allowlisted: "This number is not on the test allow-list.",
