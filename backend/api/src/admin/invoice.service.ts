@@ -58,9 +58,10 @@ export class InvoiceService {
     const items: Item[] = rawItems.map((raw: unknown, i: number) => {
       const x=obj(raw), description=typeof x.description==="string" ? x.description.trim().slice(0,160) : "";
       if (description.length<2) fail("items",`Line ${i+1}: description is required`);
-      if (typeof x.quantity!=="number" || !Number.isInteger(x.quantity) || x.quantity<1 || x.quantity>10000) fail("items",`Line ${i+1}: quantity must be 1–10000`);
+      const quantity = x.quantity;
+      if (typeof quantity!=="number" || !Number.isInteger(quantity) || quantity<1 || quantity>10000) fail("items",`Line ${i+1}: quantity must be 1–10000`);
       const unitPriceMinor=moneyMinor(x.unitPrice, `item${i+1}`);
-      return { description, quantity:x.quantity, unitPriceMinor };
+      return { description, quantity: quantity as number, unitPriceMinor };
     });
     const subtotal = items.reduce((s,x)=>s+x.quantity*x.unitPriceMinor,0);
     if (!Number.isSafeInteger(subtotal) || subtotal<=0 || subtotal>9_000_000_000) fail("items","Invoice total is out of range");
