@@ -4,6 +4,7 @@ import type { AuthContext } from "../auth/auth.service";
 import { isUuid } from "../auth/validators";
 import { writeAudit } from "../common/audit";
 import { cleanIp } from "../common/ip";
+import { buildInvoicePdf } from "./invoice-pdf";
 
 type Item = { description: string; quantity: number; unitPriceMinor: number };
 const obj = (v: unknown): Record<string, unknown> => v && typeof v === "object" ? v as Record<string, unknown> : {};
@@ -101,7 +102,25 @@ export class InvoiceService {
     const subject=`OTPProvider invoice ${i.invoice_number}`;
     const text=[`Invoice ${i.invoice_number}`,`Customer: ${i.organization}`,`Issue date: ${String(i.issue_date).slice(0,10)}`,`Due date: ${String(i.due_date).slice(0,10)}`,...items.map(x=>`${x.description} × ${x.quantity}: ${fmt(x.quantity*x.unitPriceMinor,i.currency)}`),`Subtotal: ${fmt(i.subtotal_minor,i.currency)}`,`Discount: ${fmt(i.discount_minor,i.currency)}`,`Tax: ${fmt(i.tax_minor,i.currency)}`,`Total due: ${fmt(i.total_minor,i.currency)}`,i.notes? `Notes: ${i.notes}`:""].filter(Boolean).join("\n");
     const htmlBody=`<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#172033"><h1>OTPProvider</h1><h2>Invoice ${html(i.invoice_number)}</h2><p>Bill to: ${html(i.organization)} · ${html(i.email)}</p><p>Issued: ${String(i.issue_date).slice(0,10)} · Due: ${String(i.due_date).slice(0,10)}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Description</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: ${fmt(i.subtotal_minor,i.currency)}<br>Discount: ${fmt(i.discount_minor,i.currency)}<br>Tax: ${fmt(i.tax_minor,i.currency)}</p><h2>Amount due: ${fmt(i.total_minor,i.currency)}</h2><p>${html(i.notes??"")}</p><p>Please reply to this email if you have questions about this invoice.</p></div>`;
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:`Bearer ${apiKey}`,"content-type":"application/json"},body:JSON.stringify({from,to:[i.email],subject,text,html:htmlBody}),signal:AbortSignal.timeout(12000)}) as unknown as {ok:boolean;status:number};
+        const pdfLines = [
+      "OTPProvider - TAX INVOICE",
+      `Invoice: ${i.invoice_number}`,
+      `Customer: ${i.organization} (${i.email})`,
+      `Issue date: ${String(i.issue_date).slice(0,10)}`,
+      `Due date: ${String(i.due_date).slice(0,10)}`,
+      "",
+      "DESCRIPTION | QTY | UNIT PRICE | LINE TOTAL",
+      ...items.map(x => `${x.description} | ${x.quantity} | ${fmt(x.unitPriceMinor,i.currency)} | ${fmt(x.quantity*x.unitPriceMinor,i.currency)}`),
+      "",
+      `Subtotal: ${fmt(i.subtotal_minor,i.currency)}`,
+      `Discount: ${fmt(i.discount_minor,i.currency)}`,
+      `Tax: ${fmt(i.tax_minor,i.currency)}`,
+      `TOTAL DUE: ${fmt(i.total_minor,i.currency)}`,
+      i.notes ? `Notes: ${i.notes}` : "",
+      "Invoice issuance does not add wallet credit. Payments are confirmed separately after receipt verification."
+    ].filter(Boolean);
+    const pdf = buildInvoicePdf(pdfLines);
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:`Bearer ${apiKey}`,"content-type":"application/json"},body:JSON.stringify({from,to:[i.email],subject,text,html:htmlBody,attachments:[{filename:`${i.invoice_number}.pdf`,content:pdf.toString("base64")}]}),signal:AbortSignal.timeout(12000)}) as unknown as {ok:boolean;status:number};
     if(!response.ok) throw new ConflictException({error:"invoice_email_send_failed",providerStatus:response.status});
     await this.db.tx(async q=>{
       await q.query("UPDATE customer_invoices SET status=CASE WHEN status='draft' THEN 'sent' ELSE status END,sent_at=now(),updated_at=now() WHERE id=$1::uuid",[id]);
