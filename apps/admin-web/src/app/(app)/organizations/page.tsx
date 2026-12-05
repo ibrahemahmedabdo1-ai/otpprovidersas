@@ -8,7 +8,7 @@ type O = { id: string; name: string; country: string; status: string; riskLevel:
 const RISK = ["low", "normal", "elevated", "high"];
 
 export default function Organizations() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const isSuper = user?.role === "super_admin";
   const [rows, setRows] = useState<O[] | null>(null);
   const [err, setErr] = useState("");
@@ -31,7 +31,7 @@ export default function Organizations() {
   }
   return (
     <>
-      <div className="pagehead"><h1>Organizations</h1><p>A Super Admin can rename an organization, set its country and risk level, or suspend it.</p></div>
+      <div className="pagehead"><h1>{t("nav.organizations")}</h1><p>A Super Admin can rename an organization, set its country and risk level, or suspend it.</p></div>
       {err && <Alert>{err}</Alert>}
       {rows === null ? <Loading /> : rows.length === 0 ? <Empty title="No organizations yet" /> : (
         <div className="tablewrap"><table>
