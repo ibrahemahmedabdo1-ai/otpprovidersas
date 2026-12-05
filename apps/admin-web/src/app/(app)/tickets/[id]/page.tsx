@@ -6,7 +6,7 @@ import { Alert, Loading } from "../../../../components/ui";
 import { api, errorText, fmtDate } from "../../../../lib/api";
 import { useApp } from "../../../../components/Providers";
 
-type TicketMessage = { id: string; kind: "public" | "internal"; author: string; body: string; createdAt: string };
+type TicketMessage = { id: string; kind: "public" | "internal"; author: string; body: string; emailDeliveryStatus?: string | null; createdAt: string };
 type Ticket = { id: string; subject: string; status: string; priority: string; requester: string; assignee: string | null; createdAt: string; updatedAt: string };
 type Detail = { ticket: Ticket; messages: TicketMessage[] };
 const STATUSES = ["open", "pending_customer", "escalated", "resolved", "closed"];
@@ -70,7 +70,7 @@ export default function AdminTicketPage() {
               <article key={m.id} className="card" style={m.kind === "internal" ? { borderStyle: "dashed" } : undefined}>
                 <div className="row" style={{ justifyContent: "space-between", gap: "1rem" }}>
                   <strong>{m.author}</strong>
-                  <span className="muted">{m.kind === "internal" ? "Internal note · staff only" : "Customer-visible reply"} · {fmtDate(m.createdAt)}</span>
+                  <span className="muted">{m.kind === "internal" ? t("tk.internal") : t("tk.customerReply")} · {fmtDate(m.createdAt)} {m.emailDeliveryStatus && <span className="chip">{m.emailDeliveryStatus}</span>}</span>
                 </div>
                 <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
               </article>
