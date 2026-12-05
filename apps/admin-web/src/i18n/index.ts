@@ -22,7 +22,7 @@ const en = {
   "tm.chars": "Characters", "tm.test": "Test provider", "tm.testing": "Testing", "tm.agents": "Support staff", "tm.allowed": "Allowed", "tm.save": "Save", "tm.confirm": "I understand that ticket text is sent to the translation provider.",
   "nav.commandCenter": "Command Center",
   "nav.invoices": "Invoices",
-  "nav.otpTemplates": "Шаблоны OTP",
+  "nav.otpTemplates": "OTP templates",
   "nav.otpTemplates": "قوالب OTP",
   "nav.otpTemplates": "OTP templates",
   "nav.customers": "Customers",
