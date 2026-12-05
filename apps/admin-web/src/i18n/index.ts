@@ -112,7 +112,7 @@ const dicts: Record<Locale, Partial<Record<Key, string>>> = { en, ar, ru, es, de
 
 /** Looks up a key in the chosen language and falls back to English, so a missing string never shows a raw key. */
 export function translate(l: Locale, key: Key, vars: Record<string, string | number> = {}): string {
-  const s = dicts[l][key] ?? en[key];
+  const s = dicts[l][key] ?? (en as Partial<Record<string, string>>)[key] ?? key;   // unknown label: show it as written, never throw
   return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 export const EN = en;
