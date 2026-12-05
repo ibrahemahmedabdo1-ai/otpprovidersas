@@ -94,7 +94,7 @@ export default function TicketPage() {
             const showT = m.translation !== null && !showOrig[m.id];
             return (
               <div key={m.id} className="card" style={m.kind === "internal" ? { borderStyle: "dashed" } : undefined}>
-                <p className="muted">{m.author} · {fmtDate(m.createdAt)} {m.kind === "internal" && <span className="chip warn">Internal note</span>} {m.translation !== null && <span className="chip">{showT ? `Translated to ${m.translationLang}` : "Original"}</span>}</p>
+                <p className="muted">{m.author} · {fmtDate(m.createdAt)} {m.kind === "internal" && <span className="chip warn">Internal note</span>} {m.emailDeliveryStatus && <span className="chip">Email: {m.emailDeliveryStatus}</span>} {m.translation !== null && <span className="chip">{showT ? `Translated to ${m.translationLang}` : "Original"}</span>}</p>
                 <p style={{ whiteSpace: "pre-wrap", margin: 0 }} dir="auto">{showT ? m.translation : m.body}</p>
                 {m.translation !== null && <button className="btn ghost small" style={{ marginTop: ".5rem" }} onClick={() => setShowOrig((o) => ({ ...o, [m.id]: showT }))}>{showT ? "Show original" : "Show translation"}</button>}
               </div>
