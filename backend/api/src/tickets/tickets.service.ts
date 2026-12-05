@@ -104,25 +104,34 @@ export class TicketsService {
   }
 
   /** Ingest a verified Resend email.received event. Email bodies are untrusted text; they never trigger actions. */
-  async handleInboundResendEvent(event: unknown) {
+  async handleInboundResendEvent(event: unknown, svixEventId?: string) {
     const e = (event ?? {}) as Record<string, any>;
     const data = (e.data ?? {}) as Record<string, any>;
     const emailId = typeof data.email_id === "string" ? data.email_id : "";
-    const eventId = typeof e.id === "string" ? e.id : "";
+    const eventId = typeof svixEventId === "string" ? svixEventId : "";
     if (!emailId || !eventId || !/^[A-Za-z0-9_-]{6,160}$/.test(emailId) || !/^[A-Za-z0-9_-]{6,160}$/.test(eventId)) {
       return { ok: true, ignored: true };
     }
     const apiKey = process.env.RESEND_API_KEY ?? "";
     if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
-    const response = await fetch(`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`, {
-      headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(12000),
+    const inboxEvent=e.type==="inbox.email.received";
+    let fetchUrl=`https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}`;
+    if(inboxEvent) {
+      const inboxId=typeof data.inbox_id==="string"?data.inbox_id:"";
+      const threadId=typeof data.thread_id==="string"?data.thread_id:"";
+      const expectedInbox=process.env.RESEND_SUPPORT_INBOX_ID??"68c9e270-af05-4298-b80e-7377b0fe019e";
+      if(inboxId!==expectedInbox||!threadId||data.email?.direction!=="inbound") return {ok:true,ignored:true};
+      fetchUrl=`https://api.resend.com/inboxes/${encodeURIComponent(inboxId)}/threads/${encodeURIComponent(threadId)}/emails/${encodeURIComponent(emailId)}`;
+    }
+    const response = await fetch(fetchUrl, {
+      headers: { authorization: `Bearer ${apiKey}`, "user-agent":"OTPProvider-Support/1.0" }, signal: AbortSignal.timeout(12000),
     }) as unknown as { ok: boolean; json(): Promise<unknown> };
     if (!response.ok) throw new ServiceUnavailableException({ error: "inbound_email_fetch_failed" });
     const mail = await response.json() as Record<string, any>;
-    const fromRaw = typeof mail.from === "string" ? mail.from : (typeof data.from === "string" ? data.from : "");
+    const fromRaw = typeof mail.from === "string" ? mail.from : (typeof data.email?.from === "string" ? data.email.from : typeof data.from === "string" ? data.from : "");
     const address = fromRaw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() ?? "";
     if (!address) return { ok: true, ignored: true };
-    const subject = (typeof mail.subject === "string" ? mail.subject : typeof data.subject === "string" ? data.subject : "Support request").trim().slice(0,150) || "Support request";
+    const subject = (typeof mail.subject === "string" ? mail.subject : typeof data.email?.subject === "string" ? data.email.subject : typeof data.subject === "string" ? data.subject : "Support request").trim().slice(0,150) || "Support request";
     const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? mail.html.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ") : "";
     const body = rawText.replace(/\u0000/g,"").trim().slice(0,5000) || "(No readable message body)";
     return this.db.tx(async (c) => {
