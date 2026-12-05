@@ -13,6 +13,7 @@ import { parseIdempotencyKey } from "./recipient";
 import { classifyResendEvent } from "./resend-webhook-rules";
 import { isBillableWhatsAppReceipt, UNBILLED_DELIVERED_RECEIPTS_SQL } from "./whatsapp-receipt-rules";
 import { countryForE164 } from "./phone-country-pricing";
+import { isEmailCustomerSendEnabled } from "./live-send-gates";
 
 type LiveSendInput = { channel: "email" | "whatsapp"; to: string; locale: string };
 const json = (value: unknown) => JSON.stringify(value);
@@ -50,6 +51,7 @@ export class LiveOtpDeliveryService {
 
   async send(k: ApiKeyContext, input: LiveSendInput, idemHeader: string | undefined, correlationId: string, ip?: string) {
     if (input.channel === "whatsapp") return this.sendWhatsApp(k, input, idemHeader, correlationId, ip);
+    if (!isEmailCustomerSendEnabled(process.env)) throw new ForbiddenException({ error: "channel_not_live" });
     if (!k.emailEnabled) throw new ForbiddenException({ error: "channel_disabled" });
     this.credentials();
 
