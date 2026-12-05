@@ -1652,3 +1652,14 @@ paths:
       responses:
         "200": {description: Inbound emails}
         "403": {description: Forbidden}
+
+  /v1/console/otp-templates/{id}/default:
+    post:
+      tags: ["OTP templates"]
+      summary: "Select an approved customer-owned template as the default for its project, channel and locale"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Default template selected}
+        "404": {description: Approved template not found in the customer's organization}
