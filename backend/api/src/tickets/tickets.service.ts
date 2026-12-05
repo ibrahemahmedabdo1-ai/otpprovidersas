@@ -289,7 +289,7 @@ export class TicketsService {
           const sent=await fetch(url,{
             method:"POST",headers:{authorization:"Bearer "+apiKey,"content-type":"application/json","Idempotency-Key":"support-reply-"+result.id,"user-agent":"OTPProvider-Support/1.0"},
             body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)
-          });
+          }) as unknown as {ok:boolean;json():Promise<unknown>};
           const response=await sent.json().catch(()=>({})) as Record<string,unknown>;
           if(sent.ok&&typeof response.id==="string"){status="sent";resendMessageId=response.id;}
           else status="failed";
