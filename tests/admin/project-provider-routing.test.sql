@@ -1,6 +1,6 @@
 BEGIN;
 
-DO $$
+DO $routing_test$
 DECLARE
   v_user uuid;
   v_org uuid;
@@ -66,6 +66,6 @@ BEGIN
     AND (NOT EXISTS (SELECT 1 FROM project_provider_routes rr WHERE rr.project_id = v_project AND rr.channel = 'email')
       OR r.provider_id IS NOT NULL);
   IF v_candidates <> 1 THEN RAISE EXCEPTION 'removing project rules should restore global fallback'; END IF;
-END $;
+END $routing_test$;
 
 ROLLBACK;
