@@ -260,7 +260,8 @@ export class CatalogService {
     if (b.channel !== "email" && b.channel !== "whatsapp") bad({ channel: "email or whatsapp" });
     const channel = b.channel as "email" | "whatsapp";
     if (!Array.isArray(b.routes) || b.routes.length > 20) bad({ routes: "array of up to 20 provider routes required" });
-    const routeInputs = b.routes as unknown[];\n    const routes: { providerId: string; enabled: boolean; priority: number; weight: number }[] = routeInputs.map((item: unknown, index: number) => {
+    const routeInputs = b.routes as unknown[];
+    const routes: { providerId: string; enabled: boolean; priority: number; weight: number }[] = routeInputs.map((item: unknown, index: number) => {
       const x = obj(item);
       const providerId = typeof x.providerId === "string" ? x.providerId : "";
       if (!isUuid(providerId)) bad({ [`routes.${index}.providerId`]: "valid provider id required" });
