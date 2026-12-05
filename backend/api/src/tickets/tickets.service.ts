@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { DbService } from "../db.service";
 import type { AuthContext } from "../auth/auth.service";
 import { isUuid } from "../auth/validators";
@@ -146,7 +146,7 @@ export class TicketsService {
       const conversation = await c.query("INSERT INTO conversations(ticket_id,organization_id) VALUES($1::uuid,$2::uuid) RETURNING id", [ticket.rows[0].id,orgId]);
       await c.query("INSERT INTO messages(conversation_id,author_id,reply_identity,internal,body) VALUES($1::uuid,$2::uuid,'self',false,$3)", [conversation.rows[0].id,userId,body]);
       await c.query("UPDATE support_inbound_emails SET ticket_id=$2::uuid,status='matched' WHERE id=$1::uuid", [claimed.rows[0].id,ticket.rows[0].id]);
-      await writeAudit(c,{actorId:userId,action:"ticket.created_from_email",subjectType:"ticket",subjectId:String(ticket.rows[0].id),meta:{inboundEmailId:emailId}});
+      await writeAudit(c,{actorId:userId,action:"ticket.created_from_email",subjectType:"ticket",subjectId:String(ticket.rows[0].id),ip:null,meta:{inboundEmailId:emailId}});
       return { ok: true, ticketId: String(ticket.rows[0].id) };
     });
   }
