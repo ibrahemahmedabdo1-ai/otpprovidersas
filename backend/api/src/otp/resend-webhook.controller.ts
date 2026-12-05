@@ -1,13 +1,14 @@
 import { BadRequestException, Controller, HttpCode, Post, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { LiveOtpDeliveryService } from "./live-otp-delivery.service";
+import { TicketsService } from "../tickets/tickets.service";
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
 /** Resend delivery receipts. The service verifies the Svix signature against the exact raw request bytes. */
 @Controller("v1/webhooks/resend")
 export class ResendWebhookController {
-  constructor(private readonly live: LiveOtpDeliveryService) {}
+  constructor(private readonly live: LiveOtpDeliveryService, private readonly tickets: TicketsService) {}
 
   @Post()
   @HttpCode(200)
@@ -18,6 +19,10 @@ export class ResendWebhookController {
       "svix-signature": req.header("svix-signature") ?? undefined,
     };
     if (!req.rawBody) throw new BadRequestException({ error: "raw_body_unavailable" });
-    return this.live.handleResendWebhook(req.rawBody, headers);
+    const result = await this.live.handleResendWebhook(req.rawBody, headers);
+    // The shared webhook signature is verified by the live delivery service before this event is trusted.
+    const event = JSON.parse(req.rawBody.toString("utf8")) as { type?: string };
+    if (event.type === "email.received") return this.tickets.handleInboundResendEvent(event);
+    return result;
   }
 }
