@@ -173,3 +173,5 @@ jobs:
         run: psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -f tests/admin/admin-sql.test.sql
       - name: Customer review decision SQL test
         run: psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -f tests/admin/customer-review.test.sql
+      - name: Per-project provider routing SQL test
+        run: psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -f tests/admin/project-provider-routing.test.sql

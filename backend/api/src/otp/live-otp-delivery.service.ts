@@ -56,7 +56,14 @@ export class LiveOtpDeliveryService {
     const idem = parseIdempotencyKey(idemHeader);
     if (!idem.ok) throw new UnprocessableEntityException({ error: "validation_failed", message: idem.error });
     const providerResult = await this.db.pool.query(
-      "SELECT id, cost_micro_usd FROM providers p WHERE p.channel='email' AND p.kind='RESEND' AND p.enabled=true AND p.maintenance=false AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes') ORDER BY p.priority, p.created_at LIMIT 1"
+      `SELECT p.id, p.cost_micro_usd, r.priority AS project_priority, r.weight AS project_weight
+       FROM providers p
+       LEFT JOIN project_provider_routes r ON r.project_id=$1::uuid AND r.provider_id=p.id AND r.channel='email' AND r.enabled=true
+       WHERE p.channel='email' AND p.kind='RESEND' AND p.enabled=true AND p.maintenance=false
+         AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes')
+         AND (NOT EXISTS (SELECT 1 FROM project_provider_routes rr WHERE rr.project_id=$1::uuid AND rr.channel='email') OR r.provider_id IS NOT NULL)
+       ORDER BY COALESCE(r.priority,p.priority), COALESCE(r.weight,p.weight) DESC, p.priority, p.created_at LIMIT 1`,
+      [k.projectId]
     );
     const provider = providerResult.rows[0];
     if (!provider) throw new ServiceUnavailableException({ error: "provider_unavailable" });
@@ -104,7 +111,7 @@ export class LiveOtpDeliveryService {
       );
       await c.query(
         "INSERT INTO otp_deliveries(id,otp_request_id,provider_id,attempt_no,status,cost_micro_usd,price_id,routing_explanation) VALUES ($1,$2,$3,1,'queued',$4,$5,$6::jsonb)",
-        [deliveryId, id, provider.id, provider.cost_micro_usd, price.id, json({ strategy: "balanced", reason: "Verified Resend email route" })]
+        [deliveryId, id, provider.id, provider.cost_micro_usd, price.id, json({ strategy: provider.project_priority === null ? "global_priority" : "project_rules", reason: "Verified Resend email route", projectPriority: provider.project_priority ?? null, projectWeight: provider.project_weight ?? null })]
       );
       await c.query("SELECT reserve_for_delivery($1,$2,$3)", [k.walletId, deliveryId, price.unit_price_micro_usd]);
       const response = { id, channel: "email", status: "pending", mode: "live", deliveryStatus: "queued" };
@@ -148,7 +155,16 @@ export class LiveOtpDeliveryService {
     if (!idem.ok) throw new UnprocessableEntityException({ error: "validation_failed", message: idem.error });
 
     const providerResult = await this.db.pool.query(
-      "SELECT p.id,p.cost_micro_usd,p.config->>'gateway_url' AS gateway_url,p.config->>'customer_sending_enabled' AS customer_sending_enabled,p.config->>'delivery_receipts' AS delivery_receipts FROM providers p WHERE p.key='whatsapp_linked_device' AND p.channel='whatsapp' AND p.enabled=true AND p.maintenance=false AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes') ORDER BY p.priority,p.created_at LIMIT 1"
+      `SELECT p.id,p.cost_micro_usd,p.config->>'gateway_url' AS gateway_url,
+        p.config->>'customer_sending_enabled' AS customer_sending_enabled,p.config->>'delivery_receipts' AS delivery_receipts,
+        r.priority AS project_priority,r.weight AS project_weight
+       FROM providers p
+       LEFT JOIN project_provider_routes r ON r.project_id=$1::uuid AND r.provider_id=p.id AND r.channel='whatsapp' AND r.enabled=true
+       WHERE p.key='whatsapp_linked_device' AND p.channel='whatsapp' AND p.enabled=true AND p.maintenance=false
+         AND EXISTS (SELECT 1 FROM provider_health h WHERE h.provider_id=p.id AND h.status='healthy' AND h.checked_at > now()-interval '30 minutes')
+         AND (NOT EXISTS (SELECT 1 FROM project_provider_routes rr WHERE rr.project_id=$1::uuid AND rr.channel='whatsapp') OR r.provider_id IS NOT NULL)
+       ORDER BY COALESCE(r.priority,p.priority), COALESCE(r.weight,p.weight) DESC, p.priority,p.created_at LIMIT 1`,
+      [k.projectId]
     );
     const provider = providerResult.rows[0];
     if (!provider) throw new ServiceUnavailableException({ error: "provider_unavailable" });
@@ -211,7 +227,7 @@ export class LiveOtpDeliveryService {
       );
       await c.query(
         "INSERT INTO otp_deliveries(id,otp_request_id,provider_id,attempt_no,status,cost_micro_usd,price_id,routing_explanation) VALUES($1,$2,$3,1,'queued',$4,$5,$6::jsonb)",
-        [deliveryId,id,provider.id,provider.cost_micro_usd,price.id,json({strategy:"balanced",reason:"Connected and routing-eligible WhatsApp linked device"})]
+        [deliveryId,id,provider.id,provider.cost_micro_usd,price.id,json({strategy:provider.project_priority===null?"global_priority":"project_rules",reason:"Connected and routing-eligible WhatsApp linked device",projectPriority:provider.project_priority??null,projectWeight:provider.project_weight??null})]
       );
       await c.query("SELECT reserve_for_delivery($1,$2,$3)", [k.walletId,deliveryId,price.unit_price_micro_usd]);
       const response = { id,channel:"whatsapp",status:"pending",mode:"live",deliveryStatus:"queued" };
