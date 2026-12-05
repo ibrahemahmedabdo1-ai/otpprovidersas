@@ -47,11 +47,13 @@ import { CustomerVerificationService } from "./verification/customer-verificatio
 import { CONFIG } from "./tokens";
 import { InvoiceController } from "./admin/invoice.controller";
 import { InvoiceService } from "./admin/invoice.service";
+import { CustomerOtpTemplatesController, AdminOtpTemplatesController } from "./otp/otp-templates.controller";
+import { OtpTemplatesService } from "./otp/otp-templates.service";
 
 @Module({
-  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, AdminTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController],
+  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, AdminTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController, CustomerOtpTemplatesController, AdminOtpTemplatesController],
   providers: [
-    DbService, AuthService, MfaService, AuthGuard, ProjectsService, OtpService, LiveOtpDeliveryService, ApiKeyGuard, WalletService, AdminService, CatalogService, TicketsService, SchedulerService, WebhooksService, StatsService, TranslationService, PreferencesService, SupportDepositsService, WhatsAppAdminService, DashboardService, CustomerVerificationService, NotificationsService, SystemMapService, InvoiceService,
+    DbService, AuthService, MfaService, AuthGuard, ProjectsService, OtpService, LiveOtpDeliveryService, ApiKeyGuard, WalletService, AdminService, CatalogService, TicketsService, SchedulerService, WebhooksService, StatsService, TranslationService, PreferencesService, SupportDepositsService, WhatsAppAdminService, DashboardService, CustomerVerificationService, NotificationsService, SystemMapService, InvoiceService, OtpTemplatesService,
     { provide: CONFIG, useFactory: () => loadConfig(process.env) },
     { provide: Mailer, useFactory: () => (process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? new ResendMailer(process.env.RESEND_API_KEY, process.env.EMAIL_FROM) : process.env.NODE_ENV === "production" ? new DisabledMailer() : new ConsoleMailer()) },
   ],

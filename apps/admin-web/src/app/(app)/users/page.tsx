@@ -7,7 +7,7 @@ import { api, errorText, fmtDate, ROLE_LABEL } from "../../../lib/api";
 type U = { id: string; email: string; name: string; role: string; status: string; organization: string | null; availableUsd: string; createdAt: string };
 
 export default function Users() {
-  const { user: me } = useApp();
+  const { user: me, t } = useApp();
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("customer");
@@ -75,7 +75,7 @@ export default function Users() {
   function search(e: FormEvent) { e.preventDefault(); void load(q.trim(), statusFilter, roleFilter); }
   return (
     <>
-      <div className="pagehead"><h1>Users</h1><p>Password hashes, secrets and MFA data are never shown. A Super Admin can manage accounts and grant paid or bonus wallet credit. Every grant is recorded in the immutable ledger.</p></div>
+      <div className="pagehead"><h1>{t("nav.users")}</h1><p>Password hashes, secrets and MFA data are never shown. A Super Admin can manage accounts and grant paid or bonus wallet credit. Every grant is recorded in the immutable ledger.</p></div>
       <form className="row" onSubmit={search} role="search">
         <input aria-label="Search by email or name" placeholder="Email or name" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>

@@ -1,4 +1,5 @@
 "use client";
+import { useApp } from "../../../components/Providers";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, Empty, Loading } from "../../../components/ui";
 import { api, errorText, fmtDate } from "../../../lib/api";
@@ -6,6 +7,7 @@ import { api, errorText, fmtDate } from "../../../lib/api";
 type E = { id: string; action: string; actor: string | null; subjectType: string | null; subjectId: string | null; ip: string | null; createdAt: string };
 
 export default function Audit() {
+  const { t } = useApp();
   const [action, setAction] = useState("");
   const [rows, setRows] = useState<E[] | null>(null);
   const [err, setErr] = useState("");
@@ -18,7 +20,7 @@ export default function Audit() {
   function filter(e: FormEvent) { e.preventDefault(); void load(action.trim()); }
   return (
     <>
-      <div className="pagehead"><h1>Audit log</h1><p>Newest 100 events. The log is append-only; entries cannot be edited or deleted. Details are not shown here.</p></div>
+      <div className="pagehead"><h1>{t("nav.audit")}</h1><p>Newest 100 events. The log is append-only; entries cannot be edited or deleted. Details are not shown here.</p></div>
       <form className="row" onSubmit={filter} role="search">
         <input aria-label="Filter by exact action" placeholder="Exact action, e.g. deposit.approved" value={action} maxLength={60} onChange={(e) => setAction(e.target.value)} />
         <button className="btn" type="submit">Filter</button>

@@ -1,15 +1,17 @@
 "use client";
+import { useApp } from "../../components/Providers";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Empty, Loading } from "../../components/ui";
 import { api, errorText, fmtDate } from "../../lib/api";
 type Dashboard={customers:number;activeCustomers:number;otp30d:{total:number;successful:number;failed:number;email:number;whatsapp:number};wallet:{paidUsd:string;giftUsd:string};tickets:{open:number;escalated:number};pendingDeposits:number;providers:{key:string;channel:string;enabled:boolean;maintenance:boolean;health:string;checkedAt:string|null}[];recentActivity:{action:string;subject_type:string;subject_id:string;created_at:string}[]};
 const usd=(n:number|string)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n));
 export default function AdminDashboard(){
+  const { t } = useApp();
  const [data,setData]=useState<Dashboard|null>(null),[error,setError]=useState("");
  const load=useCallback(async()=>{const r=await api<Dashboard>("GET","/v1/dashboard/admin");if(r.ok&&r.data){setData(r.data);setError("");}else setError(errorText(r));},[]);
  useEffect(()=>{void load();const timer=window.setInterval(()=>void load(),30000);return()=>window.clearInterval(timer);},[load]);
  return <>
-  <div className="pagehead"><h1>Command Center</h1><p>Live operational overview · OTP activity over the last 30 days.</p><button className="btn ghost small" onClick={()=>void load()}>Refresh data</button></div>
+  <div className="pagehead"><h1>{t("nav.commandCenter")}</h1><p>Live operational overview · OTP activity over the last 30 days.</p><button className="btn ghost small" onClick={()=>void load()}>Refresh data</button></div>
   {error&&<Alert kind="error">{error}</Alert>}
   {!data?<Loading/>:<>
    <div className="grid">

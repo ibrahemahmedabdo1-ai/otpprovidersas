@@ -17,7 +17,7 @@ type Price = { id: string; channel: string; country: string; unitPriceMicroUsd: 
 const usd = (micro: string) => `$${(Number(micro) / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 6 })}`;
 
 export default function Pricing() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const isSuper = user?.role === "super_admin";
   const [pk, setPk] = useState<Pkg[] | null>(null);
   const [pr, setPr] = useState<Price[] | null>(null);
@@ -55,7 +55,7 @@ export default function Pricing() {
   }
   return (
     <>
-      <div className="pagehead"><h1>Pricing and packages</h1><p>New prices and packages start inactive. Only a Super Admin can activate them, and every change is written to the audit log.</p></div>
+      <div className="pagehead"><h1>{t("nav.pricing")}</h1><p>New prices and packages start inactive. Only a Super Admin can activate them, and every change is written to the audit log.</p></div>
       {msg && <Alert kind={msg.k}>{msg.t}</Alert>}
       <h2>Packages</h2>
       <p className="muted">Prepaid wallet credit. The number of OTPs depends on the active per-message price, destination and successful delivery; no fixed message count is promised.</p>

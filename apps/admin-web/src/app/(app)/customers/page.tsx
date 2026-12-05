@@ -11,7 +11,7 @@ const FILTERS: [string, string][] = [["", "All"], ["pending", "Pending email"], 
 const chip = (b: string) => (b === "active" ? "ok" : b === "rejected" || b === "suspended" ? "bad" : "warn");
 
 export default function Customers() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const canDecide = user?.role === "super_admin" || user?.role === "admin_staff";
   const [filter, setFilter] = useState("");
   const [q, setQ] = useState("");
@@ -49,7 +49,7 @@ export default function Customers() {
 
   return (
     <>
-      <div className="pagehead"><h1>Customers</h1><p>Approval lets a verified customer use live sending. It never adds credit or confirms a payment, and customers who have not verified their email cannot be approved.</p></div>
+      <div className="pagehead"><h1>{t("nav.customers")}</h1><p>Approval lets a verified customer use live sending. It never adds credit or confirms a payment, and customers who have not verified their email cannot be approved.</p></div>
       {err && <Alert>{err}</Alert>}
       {notice && <Alert kind="ok">{notice}</Alert>}
       <form className="toolbar" onSubmit={(e: FormEvent) => { e.preventDefault(); void load(filter, q.trim()); }} role="search">

@@ -95,7 +95,7 @@ export class TicketsService {
   }
 
   async adminInboundEmailList(ctx: AuthContext) {
-    if (ctx.role !== "admin_staff" && ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });
+    this.staff(ctx);
     const r = await this.db.pool.query(
       `SELECT id,from_email,subject,body_text,ticket_id,status,received_at
        FROM support_inbound_emails ORDER BY received_at DESC LIMIT 100`
@@ -151,6 +151,21 @@ export class TicketsService {
     });
   }
 
+  /** Persist Resend delivery receipts for customer-visible support replies. */
+  async handleOutboundResendEvent(event:unknown) {
+    const e=(event??{}) as Record<string,any>,data=(e.data??{}) as Record<string,any>;
+    const id=typeof data.email_id==="string"?data.email_id:"";
+    const type=typeof e.type==="string"?e.type:"";
+    if(!id||!["email.delivered","email.bounced","email.failed","email.complained"].includes(type)) return {ok:true,ignored:true};
+    const status=type==="email.delivered"?"delivered":type==="email.bounced"?"bounced":type==="email.complained"?"complained":"failed";
+    const r=await this.db.pool.query(
+      `UPDATE support_outbound_emails SET status=$2,last_event=$3,delivered_at=CASE WHEN $2='delivered' THEN COALESCE(delivered_at,now()) ELSE delivered_at END,updated_at=now()
+       WHERE resend_message_id=$1`,
+      [id,status,type]
+    );
+    return {ok:true,updated:r.rowCount??0};
+  }
+
   // --------------------------------------------------------------------- staff
   async staffList(ctx: AuthContext, statusRaw: unknown) {
     this.staff(ctx);
@@ -174,8 +189,9 @@ export class TicketsService {
        WHERE t.id = $1::uuid AND ($2::boolean = false OR t.assignee_id IS NULL OR t.assignee_id = $3::uuid)`, [id, ctx.role === "support_staff", ctx.userId]);
     if (!t.rows[0]) throw new NotFoundException({ error: "not_found" });
     const m = await this.db.pool.query(
-      `SELECT m.id, m.body, m.internal, m.created_at, u.email AS author, mt.body AS translation, mt.target_lang AS translation_lang
+      `SELECT m.id, m.body, m.internal, m.created_at, u.email AS author, mt.body AS translation, mt.target_lang AS translation_lang, se.status AS email_delivery_status
        FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN users u ON u.id = m.author_id
+       LEFT JOIN support_outbound_emails se ON se.ticket_message_id=m.id
        LEFT JOIN LATERAL (SELECT x.body, x.target_lang FROM message_translations x WHERE x.message_id = m.id
          AND x.target_lang = COALESCE((SELECT p.language FROM user_translation_prefs p WHERE p.user_id = $2::uuid), (SELECT locale FROM users WHERE id = $2::uuid))) mt ON true
        WHERE c.ticket_id = $1::uuid ORDER BY m.created_at, m.id`, [id, ctx.userId]);
@@ -183,7 +199,7 @@ export class TicketsService {
     return {
       ticket: { id: x.id as string, subject: x.subject as string, status: x.status as string, priority: x.priority as string, requester: x.requester as string, assignee: (x.assignee as string | null) ?? null, createdAt: x.created_at, updatedAt: x.updated_at,
         translationEnabled: x.translation_enabled as boolean, customerLanguage: (x.customer_language as string | null) ?? null, customerLanguageSource: (x.customer_language_source as string | null) ?? null },
-      messages: m.rows.map((r) => ({ id: r.id as string, kind: (r.internal as boolean) ? "internal" : "public", author: r.author as string, body: r.body as string, translation: (r.translation as string | null) ?? null, translationLang: (r.translation_lang as string | null) ?? null, createdAt: r.created_at })),
+      messages: m.rows.map((r) => ({ id: r.id as string, kind: (r.internal as boolean) ? "internal" : "public", author: r.author as string, body: r.body as string, translation: (r.translation as string | null) ?? null, translationLang: (r.translation_lang as string | null) ?? null, emailDeliveryStatus: (r.email_delivery_status as string | null) ?? null, createdAt: r.created_at })),
     };
   }
 
@@ -209,20 +225,29 @@ export class TicketsService {
         `SELECT u.email,t.subject FROM tickets t JOIN users u ON u.id=t.created_by WHERE t.id=$1::uuid`,
         [id]
       );
-      const email = process.env.RESEND_API_KEY ?? "", from = process.env.EMAIL_FROM ?? "";
-      if (recipient.rows[0]?.email && email && from) {
-        const safe = (v: string) => v.replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch] ?? ch));
-        const bodyText = message;
-        const htmlBody = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>OTPProvider Support</h2><p>Our team replied to your request: <strong>${safe(String(recipient.rows[0].subject))}</strong></p><p style="white-space:pre-wrap">${safe(message)}</p><p>Reply to this email to continue the conversation.</p></div>`;
+      const to=String(recipient.rows[0]?.email??"").toLowerCase();
+      const apiKey=process.env.RESEND_API_KEY??"",from=process.env.EMAIL_FROM??"";
+      let status:"not_configured"|"failed"|"sent"="not_configured",resendMessageId:string|null=null;
+      if(to&&apiKey&&from) {
+        const safe=(v:string)=>v.replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]??ch));
+        const subject=String(recipient.rows[0]?.subject??"Support request").slice(0,150);
         try {
-          const sent = await fetch("https://api.resend.com/emails", {
-            method: "POST", headers: { authorization: `Bearer ${email}`, "content-type": "application/json", "Idempotency-Key": `support-reply-${result.id}` },
-            body: JSON.stringify({ from, to: [recipient.rows[0].email], reply_to: ["support@otpprovider.com"], subject: `Re: ${String(recipient.rows[0].subject).slice(0,150)}`, text: bodyText, html: htmlBody }),
-            signal: AbortSignal.timeout(12000),
-          }) as unknown as { ok: boolean; status: number };
-          if (!sent.ok) console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ status: sent.status, ticketId: id }));
-        } catch { console.error("SUPPORT_REPLY_EMAIL_FAILED", JSON.stringify({ reason: "request_error", ticketId: id })); }
+          const sent=await fetch("https://api.resend.com/emails",{
+            method:"POST",headers:{authorization:`Bearer ${apiKey}`,"content-type":"application/json","Idempotency-Key":`support-reply-${result.id}`},
+            body:JSON.stringify({from,to:[to],reply_to:["support@otpprovider.com"],subject:`Re: ${subject}`,text:message,html:`<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>OTPProvider Support</h2><p>Our team replied to your request: <strong>${safe(subject)}</strong></p><p style="white-space:pre-wrap">${safe(message)}</p><p>Reply to this email to continue the conversation.</p></div>`}),
+            signal:AbortSignal.timeout(12000)
+          });
+          const payload=await sent.json().catch(()=>({})) as Record<string,unknown>;
+          if(sent.ok&&typeof payload.id==="string"){status="sent";resendMessageId=payload.id;}
+          else status="failed";
+        } catch { status="failed"; }
       }
+      await this.db.pool.query(
+        `INSERT INTO support_outbound_emails(ticket_id,ticket_message_id,recipient_email,resend_message_id,status,sent_at)
+         VALUES($1::uuid,$2::uuid,$3,NULLIF($4,''),$5,CASE WHEN $5='sent' THEN now() ELSE NULL END)
+         ON CONFLICT(ticket_message_id) DO UPDATE SET recipient_email=EXCLUDED.recipient_email,resend_message_id=EXCLUDED.resend_message_id,status=EXCLUDED.status,sent_at=EXCLUDED.sent_at,updated_at=now()`,
+        [id,result.id,to||"unknown@invalid.local",resendMessageId??"",status]
+      );
     }
     return result;
   }

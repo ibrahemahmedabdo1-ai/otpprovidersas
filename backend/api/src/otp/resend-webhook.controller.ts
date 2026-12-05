@@ -23,6 +23,7 @@ export class ResendWebhookController {
     // The shared webhook signature is verified by the live delivery service before this event is trusted.
     const event = JSON.parse(req.rawBody.toString("utf8")) as { type?: string };
     if (event.type === "email.received") return this.tickets.handleInboundResendEvent(event);
-    return result;
+    const support = await this.tickets.handleOutboundResendEvent(event);
+    return { ...result, support };
   }
 }

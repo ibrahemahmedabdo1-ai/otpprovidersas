@@ -7,7 +7,7 @@ import { api, errorText } from "../../../lib/api";
 type C = { legalName: string; address: string; email: string; phone: string };
 
 export default function Company() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const isSuper = user?.role === "super_admin";
   const [c, setC] = useState<C | null>(null);
   const [msg, setMsg] = useState<{ k: "ok" | "error"; t: string } | null>(null);
@@ -21,7 +21,7 @@ export default function Company() {
   const set = (k: keyof C) => (e: { target: { value: string } }) => setC({ ...c, [k]: e.target.value });
   return (
     <>
-      <div className="pagehead"><h1>Company details</h1><p>Shown in the public website footer. Leave a field empty to hide it. Only a Super Admin can change these.</p></div>
+      <div className="pagehead"><h1>{t("nav.company")}</h1><p>Shown in the public website footer. Leave a field empty to hide it. Only a Super Admin can change these.</p></div>
       {msg && <Alert kind={msg.k}>{msg.t}</Alert>}
       <form className="card" onSubmit={save}>
         <Field label="Legal name">{(p) => <input {...p} value={c.legalName} maxLength={120} onChange={set("legalName")} disabled={!isSuper} />}</Field>

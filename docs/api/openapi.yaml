@@ -1580,3 +1580,75 @@ paths:
         "200": {description: Invoice cancelled}
         "403": {description: Super Admin only}
         "409": {description: Invoice has payments and cannot be cancelled}
+
+  /v1/console/otp-templates:
+    get:
+      tags: ["OTP templates"]
+      summary: "List templates for a customer-owned project"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: projectId, in: query, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Templates}
+        "403": {description: Forbidden}
+    post:
+      tags: ["OTP templates"]
+      summary: "Submit a custom OTP template for admin approval"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, channel, name, body]
+              properties:
+                projectId: {type: string, format: uuid}
+                channel: {type: string, enum: [email, whatsapp]}
+                locale: {type: string, enum: [en, ar, ru, es, de, zh]}
+                name: {type: string}
+                subject: {type: string}
+                body: {type: string, description: "Must include {code}; optional {app_name} and {expiry_minutes}"}
+      responses:
+        "201": {description: Submitted for review}
+        "400": {description: Validation failed}
+        "403": {description: Forbidden}
+  /v1/admin/otp-templates:
+    get:
+      tags: ["OTP templates"]
+      summary: "List OTP templates for admin review"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [pending, approved, rejected]}}
+      responses:
+        "200": {description: Templates}
+        "403": {description: Forbidden}
+  /v1/admin/otp-templates/{id}/review:
+    post:
+      tags: ["OTP templates"]
+      summary: "Approve or reject a pending OTP template"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approve, reject]}
+                note: {type: string}
+      responses:
+        "200": {description: Review saved}
+        "400": {description: Template already reviewed or invalid decision}
+        "403": {description: Forbidden}
+  /v1/support/tickets/email-inbox:
+    get:
+      tags: ["Support"]
+      summary: "List inbound support emails for support staff and administrators"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Inbound emails}
+        "403": {description: Forbidden}

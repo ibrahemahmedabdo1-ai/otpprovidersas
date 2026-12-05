@@ -11,7 +11,7 @@ const ERR: Record<string, string> = {};
 
 
 export default function WhatsAppPage() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
   const [deviceId, setDeviceId] = useState(""); const [to, setTo] = useState(""); const [text, setText] = useState("OTPProvider test message");
@@ -89,7 +89,7 @@ export default function WhatsAppPage() {
   }
   return (
     <>
-      <div className="pagehead"><h1>WhatsApp</h1><p>Link the WhatsApp device, inspect connection health, run allow-listed admin tests and verify delivery receipts. Customer sending stays disabled until delivery receipts and billing are verified.</p></div>
+      <div className="pagehead"><h1>{t("nav.whatsapp")}</h1><p>Link the WhatsApp device, inspect connection health, run allow-listed admin tests and verify delivery receipts. Customer sending stays disabled until delivery receipts and billing are verified.</p></div>
       {user?.role === "super_admin" && <section className="card"><h2>Link / pair WhatsApp device</h2><p className="hint">Generate the protected pairing page, then scan its QR code from WhatsApp → Linked devices → Link a device. The link is secret; share it only with trusted admins.</p><button type="button" className="btn" disabled={pairingBusy} onClick={() => void getPairingLink()}>{pairingBusy ? "Preparing link…" : "Open WhatsApp pairing page"}</button>{pairingUrl && <p><a href={pairingUrl} target="_blank" rel="noreferrer">Open secure WhatsApp QR pairing page</a></p>}</section>}
       {err && <Alert kind="error">{err}</Alert>}
       {msg && <Alert kind="ok">{msg}</Alert>}

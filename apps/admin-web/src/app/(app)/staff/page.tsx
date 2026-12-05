@@ -5,7 +5,7 @@ import { useApp } from "../../../components/Providers";
 import { api, errorText } from "../../../lib/api";
 
 export default function Staff() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const isSuper = user?.role === "super_admin";
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -21,7 +21,7 @@ export default function Staff() {
   if (!isSuper) return <Alert kind="warn">Only a Super Admin can create staff accounts.</Alert>;
   return (
     <>
-      <div className="pagehead"><h1>Staff accounts</h1><p>Create an Admin or Support account. The new person must enrol MFA at first sign-in. Suspend them later from Users.</p></div>
+      <div className="pagehead"><h1>{t("nav.staff")}</h1><p>Create an Admin or Support account. The new person must enrol MFA at first sign-in. Suspend them later from Users.</p></div>
       {msg && <Alert kind={msg.k}>{msg.t}</Alert>}
       <form className="card" onSubmit={create}>
         <Field label="Email">{(p) => <input {...p} type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />}</Field>

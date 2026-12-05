@@ -1,0 +1,18 @@
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { AuthGuard, type AuthedRequest } from "../auth/auth.guard";
+import { OtpTemplatesService } from "./otp-templates.service";
+
+@Controller("v1/console/otp-templates")
+@UseGuards(AuthGuard)
+export class CustomerOtpTemplatesController {
+  constructor(private readonly s:OtpTemplatesService) {}
+  @Get() list(@Req() r:AuthedRequest,@Query("projectId") p:string) { return this.s.customerList(r.auth!,p); }
+  @Post() @HttpCode(201) create(@Req() r:AuthedRequest,@Body() b:unknown) { return this.s.customerCreate(r.auth!,b); }
+}
+@Controller("v1/admin/otp-templates")
+@UseGuards(AuthGuard)
+export class AdminOtpTemplatesController {
+  constructor(private readonly s:OtpTemplatesService) {}
+  @Get() list(@Req() r:AuthedRequest,@Query("status") status?:string) { return this.s.adminList(r.auth!,status); }
+  @Post(":id/review") @HttpCode(200) review(@Req() r:AuthedRequest,@Param("id") id:string,@Body() b:unknown) { return this.s.review(r.auth!,id,b,r.ip); }
+}

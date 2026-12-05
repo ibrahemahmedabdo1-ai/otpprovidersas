@@ -19,6 +19,7 @@ export class CustomerTicketsController {
 export class SupportTicketsController {
   constructor(private readonly t: TicketsService) {}
   @Get() list(@Req() req: AuthedRequest, @Query("status") status?: string) { return this.t.staffList(req.auth!, status); }
+  @Get("email-inbox") emailInbox(@Req() req: AuthedRequest) { return this.t.adminInboundEmailList(req.auth!); }
   @Get(":id") get(@Param("id") id: string, @Req() req: AuthedRequest) { return this.t.staffGet(req.auth!, id); }
   @Post(":id/reply") @HttpCode(200) reply(@Param("id") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.t.staffPost(req.auth!, id, false, body, req.ip); }
   @Post(":id/notes") @HttpCode(200) note(@Param("id") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.t.staffPost(req.auth!, id, true, body, req.ip); }

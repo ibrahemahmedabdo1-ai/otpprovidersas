@@ -31,15 +31,28 @@ export class LiveOtpDeliveryService {
     return { apiKey, from };
   }
 
-  private async sendEmail(to: string, code: string, ttlSeconds: number, requestId: string) {
+  private async renderTemplate(projectId:string,channel:"email"|"whatsapp",locale:string,code:string,ttlSeconds:number) {
+    const r=await this.db.pool.query("SELECT subject,body FROM otp_message_templates WHERE project_id=$1::uuid AND channel=$2 AND locale=$3 AND status='approved' AND is_default=true LIMIT 1",[projectId,channel,locale]);
+    const row=r.rows[0];
+    const fallback=channel==="email"
+      ? {subject:"Your OTPProvider verification code",body:"Your verification code is: {code}\n\nIt expires in {expiry_minutes} minutes. If you did not request this code, ignore this email."}
+      : {subject:"",body:"OTPProvider verification code: {code}. It expires in {expiry_minutes} minutes. Do not share this code."};
+    const source=row??fallback;
+    const render=(v:string)=>String(v).replaceAll("{code}",code).replaceAll("{app_name}","OTPProvider").replaceAll("{expiry_minutes}",String(Math.ceil(ttlSeconds/60)));
+    return {subject:render(String(source.subject??fallback.subject)),body:render(String(source.body??fallback.body))};
+  }
+
+  private async sendEmail(to: string, code: string, ttlSeconds: number, requestId: string, projectId:string, locale="en") {
     const { apiKey, from } = this.credentials();
-    const subject = "Your OTPProvider verification code";
-    const text = `Your verification code is: ${code}\n\nIt expires in ${Math.ceil(ttlSeconds / 60)} minutes. If you did not request this code, ignore this email.`;
-    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033"><div style="max-width:520px;margin:32px auto;padding:28px;border:1px solid #e5e7eb;border-radius:16px"><h2>OTPProvider</h2><p>Your verification code is:</p><div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f3f4f6;text-align:center;border-radius:10px">${code}</div><p>It expires in ${Math.ceil(ttlSeconds / 60)} minutes.</p><p style="color:#64748b;font-size:12px">If you did not request this code, ignore this email.</p></div></body></html>`;
+    const template=await this.renderTemplate(projectId,"email",locale,code,ttlSeconds);
+    const subject = template.subject || "Your OTPProvider verification code";
+    const text = template.body;
+    const escaped = text.replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
+    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033"><div style="max-width:520px;margin:32px auto;padding:28px;border:1px solid #e5e7eb;border-radius:16px"><h2>OTPProvider</h2><p style="white-space:pre-wrap">${escaped}</p></div></body></html>`;
     type FetchRes = { ok: boolean; status: number; json(): Promise<unknown> };
     const response = (await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "Idempotency-Key": `otp-email-${requestId}` },
       body: json({ from, to: [to], subject, text, html, tags: [{ name: "service", value: "otp" }, { name: "request_id", value: requestId }] }),
       signal: AbortSignal.timeout(12000),
     })) as unknown as FetchRes;
@@ -126,7 +139,7 @@ export class LiveOtpDeliveryService {
     if (created.kind === "replay") return { status: 200, body: created.body };
 
     try {
-      const sent = await this.sendEmail(to, code, k.ttlSeconds, id);
+      const sent = await this.sendEmail(to, code, k.ttlSeconds, id, k.projectId, input.locale);
       if (!sent.ok) {
         if (sent.status >= 500) {
           await this.db.pool.query("UPDATE otp_deliveries SET status='unknown',provider_response=$2::jsonb,updated_at=now() WHERE id=$1", [deliveryId, json({ httpStatus: sent.status })]);
@@ -241,7 +254,8 @@ export class LiveOtpDeliveryService {
     if (created.kind === "insufficient") throw new HttpException({ error:"insufficient_balance" },HttpStatus.PAYMENT_REQUIRED);
     if (created.kind === "replay") return { status:200,body:created.body };
 
-    const message = `OTPProvider verification code: ${code}. It expires in ${Math.ceil(k.ttlSeconds/60)} minutes. Do not share this code.`;
+    const waTemplate=await this.renderTemplate(k.projectId,"whatsapp",input.locale,code,k.ttlSeconds);
+    const message = waTemplate.body;
     type GatewayFetchResponse = { status: number; json(): Promise<unknown> };
     try {
       const response = (await fetch(gatewayUrl + "/v1/send", {
@@ -461,7 +475,7 @@ export class LiveOtpDeliveryService {
 
     try {
       const to = decryptString(r.recipient_encrypted, this.cfg.encryptionKey);
-      const sent = await this.sendEmail(to, code, k.ttlSeconds, id);
+      const sent = await this.sendEmail(to, code, k.ttlSeconds, id, k.projectId, "en");
       if (!sent.ok) {
         if (sent.status >= 500) {
           await this.db.pool.query("UPDATE otp_deliveries SET status='unknown',provider_response=$2::jsonb,updated_at=now() WHERE id=$1", [deliveryId, json({ httpStatus: sent.status })]);
