@@ -49,7 +49,7 @@ export class AdminService {
   private id(v: string) { if (!isUuid(v)) throw new NotFoundException({ error: "not_found" }); return v; }
 
   /** Read-only directory of accounts. Never returns password hashes, secrets or MFA data. */
-  async listUsers(ctx: AuthContext, qRaw: unknown) {
+  async listUsers(ctx: AuthContext, qRaw: unknown, statusRaw?: unknown, roleRaw?: unknown) {
     this.requireMoneyStaff(ctx);
     const q = typeof qRaw === "string" ? qRaw.trim().slice(0, 100) : "";
     const like = q ? `%${q.replace(/[\\%_]/g, (m) => "\\" + m)}%` : null;
@@ -61,6 +61,62 @@ export class AdminService {
        WHERE ($1::text IS NULL OR u.email::text ILIKE $1::text ESCAPE '\\' OR u.display_name ILIKE $1::text ESCAPE '\\')
        ORDER BY u.created_at DESC LIMIT 100`, [like]);
     return r.rows.map((u) => ({ id: u.id as string, email: u.email as string, name: u.display_name as string, role: u.role as string, status: u.status as string, organization: (u.organization as string | null) ?? null, availableUsd: microToUsd(BigInt(u.available_micro_usd ?? "0")), createdAt: u.created_at }));
+  }
+
+
+  /** Super Admin only: update a customer's display name. */
+  async updateUser(ctx: AuthContext, userIdRaw: string, body: unknown, ip: string | undefined) {
+    this.requireSuper(ctx);
+    const userId = this.id(userIdRaw);
+    const name = (body as { name?: unknown } | null)?.name;
+    if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 100) throw new BadRequestException({ error: "validation_failed", fields: { name: "2-100 characters required" } });
+    return this.db.tx(async (c) => {
+      const r = await c.query("UPDATE users SET display_name = $2::text, updated_at = now() WHERE id = $1::uuid AND role = 'customer' AND status <> 'closed' RETURNING id", [userId, name.trim()]);
+      if (!r.rows[0]) throw new NotFoundException({ error: "customer_not_found" });
+      await writeAudit(c, { actorId: ctx.userId, action: "admin.customer_updated", subjectType: "user", subjectId: userId, ip: cleanIp(ip), meta: { fields: ["display_name"] } });
+      return { updated: true };
+    });
+  }
+
+  /** Super Admin only: activate or suspend a customer. */
+  async setUserStatus(ctx: AuthContext, userIdRaw: string, body: unknown, ip: string | undefined) {
+    this.requireSuper(ctx);
+    const userId = this.id(userIdRaw);
+    const status = (body as { status?: unknown } | null)?.status;
+    if (status !== "active" && status !== "suspended") throw new BadRequestException({ error: "validation_failed", fields: { status: "Choose active or suspended" } });
+    return this.db.tx(async (c) => {
+      const r = await c.query("UPDATE users SET status = $2::text, updated_at = now() WHERE id = $1::uuid AND role = 'customer' AND status <> 'closed' RETURNING id", [userId, status]);
+      if (!r.rows[0]) throw new NotFoundException({ error: "customer_not_found" });
+      await writeAudit(c, { actorId: ctx.userId, action: status === "active" ? "admin.customer_activated" : "admin.customer_suspended", subjectType: "user", subjectId: userId, ip: cleanIp(ip), meta: { status } });
+      return { status };
+    });
+  }
+
+  /** Soft-delete only when there is no wallet, ledger, deposit or invoice history. */
+  async deleteUser(ctx: AuthContext, userIdRaw: string, ip: string | undefined) {
+    this.requireSuper(ctx);
+    const userId = this.id(userIdRaw);
+    return this.db.tx(async (c) => {
+      const user = await c.query("SELECT id FROM users WHERE id = $1::uuid AND role = 'customer' AND status <> 'closed' FOR UPDATE", [userId]);
+      if (!user.rows[0]) throw new NotFoundException({ error: "customer_not_found" });
+      const financial = await c.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM memberships m JOIN wallets w ON w.organization_id = m.organization_id
+           WHERE m.user_id = $1::uuid AND (
+             w.paid_micro_usd <> 0 OR w.promo_micro_usd <> 0 OR w.reserved_micro_usd <> 0 OR w.pending_micro_usd <> 0
+             OR EXISTS (SELECT 1 FROM ledger_entries le WHERE le.wallet_id = w.id)
+             OR EXISTS (SELECT 1 FROM deposits d WHERE d.wallet_id = w.id)
+             OR EXISTS (SELECT 1 FROM invoices i WHERE i.wallet_id = w.id)
+             OR EXISTS (SELECT 1 FROM customer_invoices ci WHERE ci.organization_id = m.organization_id)
+           )
+         ) AS has_financial_history`, [userId]);
+      if (financial.rows[0]?.has_financial_history) throw new ConflictException({ error: "customer_has_financial_history", message: "This account has financial history. Suspend it instead; financial history is protected." });
+      await c.query("UPDATE sessions SET revoked_at = COALESCE(revoked_at, now()), revoked_reason = 'Customer account deleted' WHERE user_id = $1::uuid AND revoked_at IS NULL", [userId]);
+      await c.query("UPDATE api_keys SET revoked_at = COALESCE(revoked_at, now()) WHERE created_by = $1::uuid AND revoked_at IS NULL", [userId]);
+      await c.query("UPDATE users SET status = 'closed', display_name = 'Deleted customer', email = ('deleted+' || id::text || '@invalid.local')::citext, email_verified_at = NULL, updated_at = now() WHERE id = $1::uuid", [userId]);
+      await writeAudit(c, { actorId: ctx.userId, action: "admin.customer_deleted", subjectType: "user", subjectId: userId, ip: cleanIp(ip), meta: { softDeleted: true, financialHistoryPreserved: true } });
+      return { deleted: true, softDeleted: true };
+    });
   }
 
   /** Only the Super Admin can grant wallet credit. Every grant is posted to the immutable ledger. */
