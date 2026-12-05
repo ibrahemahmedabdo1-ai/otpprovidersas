@@ -7,7 +7,7 @@ import { api, errorText, fmtDate } from "../../../lib/api";
 type Ap = { id: string; depositId: string; requestedBy: string; organization: string | null; amountUsd: string | null; createdAt: string };
 
 export default function Approvals() {
-  const { user } = useApp();
+  const { user, t } = useApp();
   const [rows, setRows] = useState<Ap[] | null>(null);
   const [err, setErr] = useState("");
   const [okMsg, setOkMsg] = useState("");
@@ -31,7 +31,7 @@ export default function Approvals() {
   if (user && user.role !== "super_admin") return <Alert kind="warn">Only a Super Admin can decide approvals.</Alert>;
   return (
     <>
-      <div className="pagehead"><h1>Approvals</h1><p>Requests from Admins who need your approval before they can approve a deposit. You cannot decide a request you raised yourself.</p></div>
+      <div className="pagehead"><h1>{t("nav.approvals")}</h1><p>Requests from Admins who need your approval before they can approve a deposit. You cannot decide a request you raised yourself.</p></div>
       {err && <Alert>{err}</Alert>}{okMsg && <Alert kind="ok">{okMsg}</Alert>}
       {rows === null ? <Loading /> : rows.length === 0 ? <Empty title="No pending approvals" /> : (
         <div className="tablewrap"><table>
