@@ -1652,3 +1652,74 @@ paths:
       responses:
         "200": {description: Inbound emails}
         "403": {description: Forbidden}
+
+  /v1/console/otp-templates:
+    get:
+      tags: ["OTP templates"]
+      summary: "List templates for a project owned by the authenticated customer organization"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: projectId, in: query, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Templates}
+        "403": {description: Project not accessible}
+    post:
+      tags: ["OTP templates"]
+      summary: "Submit a custom Email or WhatsApp OTP template for admin approval"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, channel, locale, name, body]
+              properties:
+                projectId: {type: string}
+                channel: {type: string, enum: [email, whatsapp]}
+                locale: {type: string, enum: [en, ar, ru, es, de, zh]}
+                name: {type: string, maxLength: 80}
+                subject: {type: string, maxLength: 160}
+                body: {type: string, maxLength: 1200, description: "Must include {code}; allowed placeholders are {code}, {app_name}, {expiry_minutes}."}
+      responses:
+        "201": {description: Submitted pending review}
+        "400": {description: Invalid template or placeholder}
+  /v1/admin/otp-templates:
+    get:
+      tags: ["OTP templates"]
+      summary: "List OTP templates for admin review"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string}}
+      responses:
+        "200": {description: Templates}
+        "403": {description: Admin role required}
+  /v1/admin/otp-templates/{id}/review:
+    post:
+      tags: ["OTP templates"]
+      summary: "Approve or reject a customer-submitted OTP template"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approve, reject]}
+                reviewNote: {type: string, maxLength: 500}
+      responses:
+        "200": {description: Review decision recorded}
+        "403": {description: Admin role required}
+        "404": {description: Template not found}
+  /v1/support/tickets/email-inbox:
+    get:
+      tags: ["Support"]
+      summary: "List inbound support email awaiting or matched to customer tickets"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Inbound support emails}
+        "403": {description: Staff role required}
