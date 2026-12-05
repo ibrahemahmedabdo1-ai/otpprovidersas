@@ -37,12 +37,21 @@ export default function WhatsAppPage() {
   const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
   const [deviceId, setDeviceId] = useState(""); const [to, setTo] = useState(""); const [text, setText] = useState("OTPProvider test message");
   const [rc, setRc] = useState<Receipt | null>(null);
+  const [pairingUrl, setPairingUrl] = useState("");
+  const [pairingBusy, setPairingBusy] = useState(false);
   const load = useCallback(async () => {
     const r = await api<Device[]>("GET", "/v1/admin/whatsapp/devices");
     if (r.ok && r.data) { setDevices(r.data); setErr(""); if (!deviceId && r.data[0]) setDeviceId(r.data[0].id); }
     else { setDevices([]); setErr(ERR[(r.data as unknown as { error?: string })?.error ?? ""] ?? "Could not load devices."); }
   }, [deviceId]);
   useEffect(() => { void load(); }, [load]);
+  async function getPairingLink() {
+    setPairingBusy(true); setErr(""); setMsg(""); setPairingUrl("");
+    const r = await api<{ url: string }>("GET", "/v1/admin/whatsapp/pairing-link");
+    setPairingBusy(false);
+    if (r.ok && r.data?.url) setPairingUrl(r.data.url);
+    else setErr(ERR[(r.data as unknown as { error?: string })?.error ?? ""] ?? "Could not create the secure WhatsApp pairing link. Check the gateway token and pairing configuration.");
+  }
   async function setRouting(d: Device) {
     setErr(""); setMsg("");
     const r = await api<{ routingEligible: boolean }>("PATCH", "/v1/admin/whatsapp/devices/" + encodeURIComponent(d.id) + "/routing", { enabled: !d.routingEligible });
@@ -101,7 +110,8 @@ export default function WhatsAppPage() {
   }
   return (
     <>
-      <div className="pagehead"><h1>WhatsApp</h1><p>Linked devices and admin test sends to allow-listed numbers only. Customer sending stays disabled until delivery receipts and billing are verified.</p></div>
+      <div className="pagehead"><h1>WhatsApp</h1><p>Link the WhatsApp device, inspect connection health, run allow-listed admin tests and verify delivery receipts. Customer sending stays disabled until delivery receipts and billing are verified.</p></div>
+      {user?.role === "super_admin" && <section className="card"><h2>Link / pair WhatsApp device</h2><p className="hint">Generate the protected pairing page, then scan its QR code from WhatsApp → Linked devices → Link a device. The link is secret; share it only with trusted admins.</p><button type="button" className="btn" disabled={pairingBusy} onClick={() => void getPairingLink()}>{pairingBusy ? "Preparing link…" : "Open WhatsApp pairing page"}</button>{pairingUrl && <p><a href={pairingUrl} target="_blank" rel="noreferrer">Open secure WhatsApp QR pairing page</a></p>}</section>}
       {err && <Alert kind="error">{err}</Alert>}
       {msg && <Alert kind="ok">{msg}</Alert>}
       {devices === null ? <Loading /> : devices.length === 0 ? <Empty title="No devices" body="No linked device was returned by the gateway." /> : (
