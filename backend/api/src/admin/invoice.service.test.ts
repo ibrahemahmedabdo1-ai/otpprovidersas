@@ -65,8 +65,10 @@ test("sending an invoice emails a valid PDF attachment and does not credit the w
     assert.deepEqual(result, { sent: true, invoiceNumber: "OTP-2026-000001" });
     assert.equal(requestBody?.to instanceof Array ? requestBody.to[0] : null, "customer@example.com");
     const attachments = requestBody?.attachments as Array<{ filename: string; content: string }>;
-    assert.equal(attachments[0].filename, "OTP-2026-000001.pdf");
-    assert.ok(Buffer.from(attachments[0].content, "base64").toString("ascii").startsWith("%PDF-1.4"));
+    const attachment = attachments[0];
+    assert.ok(attachment);
+    assert.equal(attachment.filename, "OTP-2026-000001.pdf");
+    assert.ok(Buffer.from(attachment.content, "base64").toString("ascii").startsWith("%PDF-1.4"));
     assert.ok(statements.some(({ sql }) => sql.includes("UPDATE customer_invoices SET status=CASE")));
     assert.ok(!statements.some(({ sql }) => /wallets|ledger_entries|reserve_for_delivery/i.test(sql)));
   } finally {
