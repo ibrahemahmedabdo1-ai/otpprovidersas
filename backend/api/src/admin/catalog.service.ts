@@ -229,6 +229,72 @@ export class CatalogService {
     return { ok: true };
   }
 
+  /** Read-only project routing matrix. Secrets and credential values are never returned. */
+  async routing(c: AuthContext) {
+    this.staff(c);
+    const [projects, providers] = await Promise.all([
+      this.db.pool.query(`SELECT p.id, p.name, o.name AS organization,
+        COALESCE(json_agg(json_build_object('providerId', r.provider_id, 'channel', r.channel, 'enabled', r.enabled,
+          'priority', r.priority, 'weight', r.weight)) FILTER (WHERE r.provider_id IS NOT NULL), '[]'::json) AS routes
+        FROM projects p JOIN organizations o ON o.id=p.organization_id
+        LEFT JOIN project_provider_routes r ON r.project_id=p.id
+        GROUP BY p.id, p.name, o.name ORDER BY o.name, p.name`),
+      this.db.pool.query(`SELECT p.id, p.key, p.channel, p.enabled, p.maintenance, p.priority, p.weight,
+        COALESCE(h.status,'unknown') AS health
+        FROM providers p LEFT JOIN LATERAL (
+          SELECT status FROM provider_health WHERE provider_id=p.id ORDER BY checked_at DESC LIMIT 1
+        ) h ON true ORDER BY p.channel, p.priority, p.key`),
+    ]);
+    return {
+      projects: projects.rows.map((p) => ({ id: p.id, name: p.name, organization: p.organization, routes: p.routes })),
+      providers: providers.rows.map((p) => ({ id: p.id, key: p.key, channel: p.channel, enabled: p.enabled,
+        maintenance: p.maintenance, priority: p.priority, weight: p.weight, health: p.health })),
+    };
+  }
+
+  /** Super Admin controls per-project allowlists and deterministic route order. An empty route list disables explicit rules. */
+  async setProjectRouting(c: AuthContext, projectIdRaw: string, body: unknown, ip: string | null) {
+    this.sup(c);
+    const projectId = this.id(projectIdRaw);
+    const b = obj(body);
+    if (b.channel !== "email" && b.channel !== "whatsapp") bad({ channel: "email or whatsapp" });
+    const channel = b.channel as "email" | "whatsapp";
+    if (!Array.isArray(b.routes) || b.routes.length > 20) bad({ routes: "array of up to 20 provider routes required" });
+    const routes = b.routes.map((item, index) => {
+      const x = obj(item);
+      const providerId = typeof x.providerId === "string" ? x.providerId : "";
+      if (!isUuid(providerId)) bad({ [`routes.${index}.providerId`]: "valid provider id required" });
+      if (typeof x.enabled !== "boolean") bad({ [`routes.${index}.enabled`]: "boolean required" });
+      return {
+        providerId,
+        enabled: x.enabled as boolean,
+        priority: int(x.priority, `routes.${index}.priority`, 0, 10000),
+        weight: int(x.weight, `routes.${index}.weight`, 0, 10000),
+      };
+    });
+    if (new Set(routes.map((r) => r.providerId)).size !== routes.length) bad({ routes: "provider ids must be unique" });
+    await this.db.tx(async (tx) => {
+      const project = await tx.query("SELECT id FROM projects WHERE id=$1::uuid", [projectId]);
+      if (!project.rows[0]) throw new NotFoundException({ error: "not_found" });
+      const ids = routes.map((r) => r.providerId);
+      if (ids.length) {
+        const valid = await tx.query("SELECT id FROM providers WHERE id = ANY($1::uuid[]) AND channel=$2", [ids, channel]);
+        if (valid.rowCount !== ids.length) bad({ routes: "every provider must exist and match the selected channel" });
+      }
+      await tx.query("UPDATE project_provider_routes SET enabled=false, updated_by=$3, updated_at=now() WHERE project_id=$1::uuid AND channel=$2", [projectId, channel, c.userId]);
+      for (const route of routes) {
+        await tx.query(`INSERT INTO project_provider_routes(project_id,provider_id,channel,enabled,priority,weight,created_by,updated_by)
+          VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7::uuid,$7::uuid)
+          ON CONFLICT (project_id,provider_id) DO UPDATE SET channel=EXCLUDED.channel,enabled=EXCLUDED.enabled,
+            priority=EXCLUDED.priority,weight=EXCLUDED.weight,updated_by=EXCLUDED.updated_by,updated_at=now()`,
+          [projectId, route.providerId, channel, route.enabled, route.priority, route.weight, c.userId]);
+      }
+      await writeAudit(tx, { actorId: c.userId, action: "project.routing_updated", subjectType: "project", subjectId: projectId,
+        ip, meta: { channel, routeCount: routes.length, enabledCount: routes.filter((r) => r.enabled).length } });
+    });
+    return { ok: true, channel, routesSaved: routes.length };
+  }
+
   async setUserStatus(c: AuthContext, idRaw: string, body: unknown, ip: string | null) {
     this.sup(c); const id = this.id(idRaw); const b = obj(body);
     if (b.status !== "active" && b.status !== "suspended") bad({ status: "active or suspended" });
