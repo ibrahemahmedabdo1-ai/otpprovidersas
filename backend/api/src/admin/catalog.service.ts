@@ -7,6 +7,8 @@ import { writeAudit } from "../common/audit";
 import { buildPublicPricing } from "./public-pricing";
 import { parseCouponInput } from "./coupons";
 
+/** Minimal fetch response shape; keeps the build independent of which @types/node resolves the global Response type. */
+type MinimalResponse = { ok: boolean; status: number; json(): Promise<unknown> };
 const bad = (fields: Record<string, string>): never => { throw new BadRequestException({ error: "validation_failed", fields }); };
 const obj = (b: unknown): Record<string, unknown> => (b && typeof b === "object" ? (b as Record<string, unknown>) : {});
 const int = (v: unknown, f: string, min: number, max: number): number => {
@@ -166,7 +168,7 @@ export class CatalogService {
             const response = await fetch("https://api.resend.com/domains", {
               headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}` },
               signal: AbortSignal.timeout(8000),
-            });
+            }) as unknown as MinimalResponse;
             if (!response.ok) {
               status = response.status >= 500 ? "degraded" : "down";
               detail = `provider_http_${response.status}`;
@@ -195,7 +197,7 @@ export class CatalogService {
           const response = await fetch(base + "/health", {
             headers: { authorization: "Bearer " + token },
             signal: AbortSignal.timeout(8000),
-          });
+          }) as unknown as MinimalResponse;
           const data = await response.json().catch(() => ({})) as { ready?: boolean; database?: string };
           status = response.ok && data.ready === true && data.database === "ok" ? "healthy" : response.ok ? "degraded" : "down";
           detail = status === "healthy" ? "gateway_ready" : response.ok ? "gateway_not_ready" : `gateway_http_${response.status}`;
