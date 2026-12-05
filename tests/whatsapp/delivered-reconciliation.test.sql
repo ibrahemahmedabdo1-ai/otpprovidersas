@@ -4,7 +4,7 @@
 -- The query between the markers MUST equal UNBILLED_DELIVERED_RECEIPTS_SQL in
 -- backend/api/src/otp/whatsapp-receipt-rules.ts (enforced by a unit test).
 BEGIN;
-DO $charge$$
+DO $$
 DECLARE
   v_user uuid; v_org uuid; v_wallet uuid; v_project uuid; v_provider uuid;
   v_device uuid := gen_random_uuid();
@@ -69,7 +69,7 @@ SELECT DISTINCT ON (w.otp_delivery_id) w.otp_delivery_id,w.id,w.message_id,w.dev
 END $$;
 
 -- A duplicate delivered receipt/reconciliation must never charge the same OTP twice.
-DO $
+DO $charge$
 DECLARE
   v_user uuid; v_org uuid; v_wallet uuid; v_project uuid; v_provider uuid;
   v_request uuid; v_delivery uuid; first_charge boolean; second_charge boolean;
