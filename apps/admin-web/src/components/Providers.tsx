@@ -46,8 +46,8 @@ function autoTranslateNode(node: ReactNode, locale: Locale): ReactNode {
   if (typeof node === "string") {
     const trimmed = node.trim();
     if (!trimmed) return node;
-    const leading = node.match(/^\\s*/)?.[0] ?? "";
-    const trailing = node.match(/\\s*$/)?.[0] ?? "";
+    const leading = node.match(/^\s*/)?.[0] ?? "";
+    const trailing = node.match(/\s*$/)?.[0] ?? "";
     return leading + translateStatic(locale, trimmed) + trailing;
   }
   if (Array.isArray(node)) return node.map((child) => autoTranslateNode(child, locale));
