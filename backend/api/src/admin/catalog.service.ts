@@ -252,7 +252,7 @@ export class CatalogService {
     };
   }
 
-  /** Super Admin controls per-project allowlists and deterministic route order. An empty route list disables explicit rules. */
+  /** Super Admin controls per-project allowlists and deterministic route order. An empty route list restores global priority. */
   async setProjectRouting(c: AuthContext, projectIdRaw: string, body: unknown, ip: string | null) {
     this.sup(c);
     const projectId = this.id(projectIdRaw);
@@ -260,7 +260,7 @@ export class CatalogService {
     if (b.channel !== "email" && b.channel !== "whatsapp") bad({ channel: "email or whatsapp" });
     const channel = b.channel as "email" | "whatsapp";
     if (!Array.isArray(b.routes) || b.routes.length > 20) bad({ routes: "array of up to 20 provider routes required" });
-    const routes = b.routes.map((item, index) => {
+    const routeInputs = b.routes as unknown[];\n    const routes: { providerId: string; enabled: boolean; priority: number; weight: number }[] = routeInputs.map((item: unknown, index: number) => {
       const x = obj(item);
       const providerId = typeof x.providerId === "string" ? x.providerId : "";
       if (!isUuid(providerId)) bad({ [`routes.${index}.providerId`]: "valid provider id required" });
@@ -274,7 +274,7 @@ export class CatalogService {
     });
     if (new Set(routes.map((r) => r.providerId)).size !== routes.length) bad({ routes: "provider ids must be unique" });
     await this.db.tx(async (tx) => {
-      const project = await tx.query("SELECT id FROM projects WHERE id=$1::uuid", [projectId]);
+      const project = await tx.query("SELECT id FROM projects WHERE id=$1::uuid FOR UPDATE", [projectId]);
       if (!project.rows[0]) throw new NotFoundException({ error: "not_found" });
       const ids = routes.map((r) => r.providerId);
       if (ids.length) {
