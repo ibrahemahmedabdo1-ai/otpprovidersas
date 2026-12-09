@@ -960,6 +960,15 @@ paths:
         "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "403": {description: Role not allowed, or MFA not completed}
         "429": {description: Rate limited}
+  /v1/admin/staff/workforce:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List AI Workforce staff assigned to OTPProvider for the admin staff directory"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OTPProvider staff directory}
+        "403": {description: Forbidden}
+
   /v1/admin/approvals:
     get:
       tags: ["Staff: admin"]
@@ -1644,6 +1653,20 @@ paths:
         "200": {description: Review saved}
         "400": {description: Template already reviewed or invalid decision}
         "403": {description: Forbidden}
+  /v1/support/tickets/{id}/ai-draft:
+    post:
+      tags: ["Support"]
+      summary: "Generate an AI reply draft from public ticket messages only; never sends the reply"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Draft reply, selected AI support persona and human-review-required flag}
+        "400": {description: No usable public ticket context}
+        "403": {description: Support staff access denied}
+        "404": {description: Ticket not found}
+        "503": {description: AI draft service is not configured or unavailable}
+
   /v1/support/tickets/email-inbox:
     get:
       tags: ["Support"]
