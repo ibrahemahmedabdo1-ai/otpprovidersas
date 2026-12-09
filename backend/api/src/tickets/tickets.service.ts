@@ -287,7 +287,7 @@ export class TicketsService {
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(55000),
-      });
+      }) as unknown as { ok: boolean; json(): Promise<unknown> };
       responseOk = response.ok;
       responseData = await response.json().catch(() => ({})) as Record<string, unknown>;
     } catch {
