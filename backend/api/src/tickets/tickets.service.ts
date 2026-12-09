@@ -251,6 +251,72 @@ export class TicketsService {
     };
   }
 
+  async aiDraft(ctx: AuthContext, ticketId: string) {
+    this.staff(ctx);
+    const token = process.env.AI_WORKFORCE_SUPPORT_TOKEN ?? "";
+    const endpoint = process.env.AI_WORKFORCE_SUPPORT_URL ?? "https://ai-workforce-free.vercel.app/api/support-draft";
+    if (!token) throw new ServiceUnavailableException({ error: "ai_draft_not_configured" });
+
+    const snapshot = await this.staffGet(ctx, ticketId);
+    const publicMessages = snapshot.messages
+      .filter((m) => m.kind === "public")
+      .slice(-15)
+      .map((m) => ({
+        speaker: m.author === snapshot.ticket.requester ? "customer" : "support",
+        body: String(m.body ?? "")
+          .replace(/Bearer\\s+[A-Za-z0-9._~+/-]+=*/gi, "[REDACTED AUTH]")
+          .replace(/\\b(?:api[_ -]?key|access[_ -]?token|refresh[_ -]?token|password|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "[REDACTED CREDENTIAL]")
+          .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, "[REDACTED EMAIL]")
+          .replace(/\\b\\+?\\d[\\d ().-]{7,}\\d\\b/g, "[REDACTED PHONE]")
+          .replace(/\\b\\d{4,8}\\b/g, "[REDACTED CODE]")
+          .slice(0, 1600),
+      }))
+      .filter((m) => m.body.trim().length > 0);
+
+    if (!publicMessages.length) throw new BadRequestException({ error: "ticket_has_no_public_context" });
+    const payload = {
+      subject: String(snapshot.ticket.subject ?? "").slice(0, 180),
+      customerLanguage: snapshot.ticket.customerLanguage,
+      messages: publicMessages,
+    };
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(55000),
+      });
+    } catch {
+      throw new ServiceUnavailableException({ error: "ai_draft_unavailable" });
+    }
+    const data = await response.json().catch(() => ({})) as Record<string, unknown>;
+    if (!response.ok) {
+      throw new ServiceUnavailableException({
+        error: typeof data.error === "string" ? data.error : "ai_draft_unavailable",
+      });
+    }
+    const draft = typeof data.draft === "string" ? data.draft.trim() : "";
+    const language = typeof data.language === "string" ? data.language : "";
+    const employee = data.employee && typeof data.employee === "object"
+      ? data.employee as Record<string, unknown>
+      : {};
+    if (draft.length < 5 || draft.length > 5000 || data.humanReviewRequired !== true || data.execution !== "draft_only") {
+      throw new ServiceUnavailableException({ error: "invalid_ai_draft_response" });
+    }
+    return {
+      draft,
+      language,
+      employee: {
+        name: typeof employee.name === "string" ? employee.name : "OTPProvider AI Support",
+        role: typeof employee.role === "string" ? employee.role : "Support",
+      },
+      model: typeof data.model === "string" ? data.model : null,
+      humanReviewRequired: true,
+      execution: "draft_only",
+    };
+  }
+
   async staffPost(ctx: AuthContext, ticketId: string, internal: boolean, body: unknown, ip: string | undefined) {
     this.staff(ctx);
     const id = this.id(ticketId);
