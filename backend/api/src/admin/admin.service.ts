@@ -57,7 +57,7 @@ export class AdminService {
     const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 5000, idleTimeoutMillis: 5000 });
     try {
       const r = await pool.query(
-        "SELECT id, name, role, department, status, autonomy_level, project_name, company_name, updated_at FROM directory.staff_directory ORDER BY project_name, department, name LIMIT 200"
+        "SELECT id, name, role, department, status, autonomy_level, project_name, company_name, updated_at FROM directory.staff_directory WHERE company_name = 'Code Empire' AND project_name = 'OTPProvider' ORDER BY department, name LIMIT 50"
       );
       return { configured: true, employees: r.rows };
     } catch {
