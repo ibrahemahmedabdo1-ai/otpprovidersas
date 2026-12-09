@@ -279,19 +279,22 @@ export class TicketsService {
       customerLanguage: snapshot.ticket.customerLanguage,
       messages: publicMessages,
     };
-    let response: Response;
+    let responseOk = false;
+    let responseData: Record<string, unknown> = {};
     try {
-      response = await fetch(endpoint, {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(55000),
       });
+      responseOk = response.ok;
+      responseData = await response.json().catch(() => ({})) as Record<string, unknown>;
     } catch {
       throw new ServiceUnavailableException({ error: "ai_draft_unavailable" });
     }
-    const data = await response.json().catch(() => ({})) as Record<string, unknown>;
-    if (!response.ok) {
+    const data = responseData;
+    if (!responseOk) {
       throw new ServiceUnavailableException({
         error: typeof data.error === "string" ? data.error : "ai_draft_unavailable",
       });
