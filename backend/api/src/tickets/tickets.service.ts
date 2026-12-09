@@ -134,7 +134,8 @@ export class TicketsService {
     if (!emailId || !eventId || !/^[A-Za-z0-9_-]{6,160}$/.test(emailId) || !/^[A-Za-z0-9_-]{6,160}$/.test(eventId)) {
       return { ok: true, ignored: true };
     }
-    const apiKey = process.env.RESEND_API_KEY ?? "";
+    // Keep inbox-reading credentials separate from the send-only transactional key.
+    const apiKey = process.env.RESEND_INBOX_API_KEY ?? process.env.RESEND_API_KEY ?? "";
     if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
     const inboxEvent=e.type==="inbox.email.received";
     if(!inboxEvent) {
