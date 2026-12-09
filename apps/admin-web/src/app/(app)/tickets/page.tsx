@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Empty, Loading } from "../../../components/ui";
 import { api, errorText, fmtDate } from "../../../lib/api";
 import { useApp } from "../../../components/Providers";
@@ -13,18 +13,22 @@ export default function Tickets() {
   const [rows, setRows] = useState<T[] | null>(null);
   const [emails, setEmails] = useState<E[] | null>(null);
   const [err, setErr] = useState("");
-  useEffect(() => {
-    void Promise.all([
+  const load = useCallback(async () => {
+    const [tickets, inbox] = await Promise.all([
       api<T[]>("GET", "/v1/admin/tickets"),
       api<E[]>("GET", "/v1/admin/tickets/email-inbox"),
-    ]).then(([tickets, inbox]) => {
-      if (tickets.ok && tickets.data) setRows(tickets.data); else { setRows([]); setErr(errorText(tickets)); }
-      if (inbox.ok && inbox.data) setEmails(inbox.data); else { setEmails([]); setErr((v) => v || errorText(inbox)); }
-    });
+    ]);
+    if (tickets.ok && tickets.data) setRows(tickets.data); else { setRows([]); setErr(errorText(tickets)); }
+    if (inbox.ok && inbox.data) setEmails(inbox.data); else { setEmails([]); setErr((v) => v || errorText(inbox)); }
   }, []);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 15000);
+    return () => window.clearInterval(timer);
+  }, [load]);
   return (
     <>
-      <div className="pagehead"><h1>{t("tk.title")}</h1><p>{t("tk.sub")}</p></div>
+      <div className="pagehead"><h1>{t("tk.title")}</h1><p>{t("tk.sub")}</p><button className="btn ghost small" onClick={() => void load()}>{t("tk.refresh")}</button></div>
       {err && <Alert>{err}</Alert>}
       <section className="card">
         <h2>{t("tk.inbound")}</h2>
@@ -32,7 +36,7 @@ export default function Tickets() {
           <div className="tablewrap"><table>
             <thead><tr><th scope="col">{t("tk.from")}</th><th scope="col">{t("tk.subjectPreview")}</th><th scope="col">{t("tk.received")}</th><th scope="col">{t("tk.status")}</th><th scope="col">{t("tk.ticket")}</th></tr></thead>
             <tbody>{emails.map((e) => (
-              <tr key={e.id}><td>{e.from}</td><td><strong>{e.subject}</strong><div className="muted">{e.preview}</div></td><td>{fmtDate(e.receivedAt)}</td><td><span className={`chip ${e.status === "matched" ? "ok" : "warn"}`}>{e.status}</span></td><td>{e.ticketId ? <Link href={`/tickets/${e.ticketId}`}>Open ticket</Link> : "Needs customer matching"}</td></tr>
+              <tr key={e.id}><td>{e.from}</td><td><strong>{e.subject}</strong><div className="muted">{e.preview}</div></td><td>{fmtDate(e.receivedAt)}</td><td><span className={`chip ${e.status === "matched" ? "ok" : "warn"}`}>{e.status === "matched" ? t("tk.matched") : e.status === "ignored" ? t("tk.ignored") : t("tk.needsMatch")}</span></td><td>{e.ticketId ? <Link href={`/tickets/${e.ticketId}`}>Open ticket</Link> : "Needs customer matching"}</td></tr>
             ))}</tbody>
           </table></div>
         )}
