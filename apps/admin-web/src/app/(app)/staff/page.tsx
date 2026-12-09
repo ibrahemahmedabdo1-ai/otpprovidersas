@@ -16,7 +16,7 @@ export default function Staff() {
   const [msg, setMsg] = useState<{ k: "ok" | "error"; t: string } | null>(null);
   const [workforce, setWorkforce] = useState<{ configured: boolean; employees: WorkforceStaff[] } | null>(null);
   const [workforceError, setWorkforceError] = useState("");
-  useEffect(() => { let live = true; void api<{ configured: boolean; employees: WorkforceStaff[] }>("GET", "/v1/admin/staff/workforce").then((r) => { if (!live) return; if (r.ok && r.data) setWorkforce(r.data); else setWorkforceError(errorText(r)); }).catch(() => { if (live) setWorkforceError("Could not load the Code Empire AI staff directory."); }); return () => { live = false; }; }, []);
+  useEffect(() => { if (!isSuper) return; let live = true; void api<{ configured: boolean; employees: WorkforceStaff[] }>("GET", "/v1/admin/staff/workforce").then((r) => { if (!live) return; if (r.ok && r.data) setWorkforce(r.data); else setWorkforceError(errorText(r)); }).catch(() => { if (live) setWorkforceError("Could not load the Code Empire AI staff directory."); }); return () => { live = false; }; }, [isSuper]);
   async function create(e: FormEvent) {
     e.preventDefault(); setMsg(null);
     const r = await api("POST", "/v1/admin/staff", { email: email.trim(), name: name.trim(), role, password });
