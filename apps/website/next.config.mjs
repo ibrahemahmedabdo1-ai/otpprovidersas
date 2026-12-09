@@ -9,7 +9,7 @@ const csp = [
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "object-src 'none',
+  "object-src 'none'",
 ].join("; ");
 
 /** @type {import('next').NextConfig} */
