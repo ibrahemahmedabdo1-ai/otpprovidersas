@@ -135,7 +135,7 @@ export class TicketsService {
       return { ok: true, ignored: true };
     }
     // Keep inbox-reading credentials separate from the send-only transactional key.
-    const apiKey = process.env.RESEND_INBOX_API_KEY ?? process.env.RESEND_API_KEY ?? "";
+    const apiKey = process.env.RESEND_INBOX_API_KEY ?? ""; // keep inbound reading separate from the send-only transactional key
     if (!apiKey) throw new ServiceUnavailableException({ error: "inbound_email_not_configured" });
     const inboxEvent=e.type==="inbox.email.received";
     if(!inboxEvent) {
