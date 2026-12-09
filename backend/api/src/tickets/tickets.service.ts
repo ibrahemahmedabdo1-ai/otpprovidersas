@@ -164,7 +164,7 @@ export class TicketsService {
     }
     const response = await fetch(fetchUrl, {
       headers: { authorization: `Bearer ${apiKey}`, "user-agent":"OTPProvider-Support/1.0" }, signal: AbortSignal.timeout(12000),
-    }) as unknown as { ok: boolean; json(): Promise<unknown> };
+    }) as any;
     if (!response.ok) throw new ServiceUnavailableException({ error: "inbound_email_fetch_failed" });
     const mail = await response.json() as Record<string, any>;
     const fromRaw = typeof mail.from === "string" ? mail.from : (typeof data.email?.from === "string" ? data.email.from : typeof data.from === "string" ? data.from : "");
@@ -359,7 +359,7 @@ export class TicketsService {
           const sent=await fetch(url,{
             method:"POST",headers:{authorization:"Bearer "+apiKey,"content-type":"application/json","Idempotency-Key":"support-reply-"+result.id,"user-agent":"OTPProvider-Support/1.0"},
             body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)
-          }) as unknown as {ok:boolean;json():Promise<unknown>};
+          }) as any;
           const response=await sent.json().catch(()=>({})) as Record<string,unknown>;
           if(sent.ok&&typeof response.id==="string"){status="sent";resendMessageId=response.id;}
           else status="failed";
