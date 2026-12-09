@@ -19,5 +19,6 @@ export class AdminController {
   @Get("audit") audit(@Req() req: AuthedRequest, @Query("action") action?: string) { return this.admin.listAudit(req.auth!, action); }
   @Get("reconciliation") reconciliation(@Req() req: AuthedRequest) { return this.admin.reconciliation(req.auth!); }
   @Get("approvals") approvals(@Req() req: AuthedRequest) { return this.admin.listApprovals(req.auth!); }
+  @Get("staff/workforce") workforceStaff(@Req() req: AuthedRequest) { return this.admin.listWorkforceStaff(req.auth!); }
   @Post("approvals/:id/decide") @HttpCode(200) decide(@Param("id") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.admin.decideApproval(req.auth!, id, body, req.ip); }
 }
