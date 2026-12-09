@@ -1,10 +1,11 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { DbService } from "../db.service";
 import type { AuthContext } from "../auth/auth.service";
 import { isUuid } from "../auth/validators";
 import { writeAudit } from "../common/audit";
 import { cleanIp } from "../common/ip";
 import { microToUsd, MICRO } from "../wallet/money";
+import { Pool } from "pg";
 
 const DB_ERRORS: Record<string, [number, string]> = {
   not_permitted: [403, "forbidden"],
@@ -47,6 +48,24 @@ export class AdminService {
     if (ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });
   }
   private id(v: string) { if (!isUuid(v)) throw new NotFoundException({ error: "not_found" }); return v; }
+
+  /** Read-only directory of Code Empire virtual employees; the DB credential can see only directory.staff_directory. */
+  async listWorkforceStaff(ctx: AuthContext) {
+    this.requireSuper(ctx);
+    const connectionString = process.env.WORKFORCE_DATABASE_URL;
+    if (!connectionString) return { configured: false, employees: [] };
+    const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 5000, idleTimeoutMillis: 5000 });
+    try {
+      const r = await pool.query(
+        "SELECT id, name, role, department, status, autonomy_level, project_name, company_name, updated_at FROM directory.staff_directory ORDER BY project_name, department, name LIMIT 200"
+      );
+      return { configured: true, employees: r.rows };
+    } catch {
+      throw new ServiceUnavailableException({ error: "workforce_directory_unavailable" });
+    } finally {
+      await pool.end().catch(() => undefined);
+    }
+  }
 
   /** Read-only directory of accounts. Never returns password hashes, secrets or MFA data. */
   async listUsers(ctx: AuthContext, qRaw: unknown, statusRaw?: unknown, roleRaw?: unknown) {
