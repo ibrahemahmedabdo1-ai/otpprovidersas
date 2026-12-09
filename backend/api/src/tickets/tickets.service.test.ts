@@ -41,13 +41,45 @@ test("support cannot post to a ticket assigned to another staff member", async (
 });
 
 
+test("Inbound webhook refuses to reuse the transactional send-only Resend key", async () => {
+  const originalInboxKey = process.env.RESEND_INBOX_API_KEY;
+  const originalSendKey = process.env.RESEND_API_KEY;
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  delete process.env.RESEND_INBOX_API_KEY;
+  process.env.RESEND_API_KEY = "re_send_only";
+  globalThis.fetch = (async () => {
+    fetchCalls++;
+    return { ok: true, json: async () => ({}) } as Response;
+  }) as unknown as typeof fetch;
+  try {
+    const db = {} as DbService;
+    await assert.rejects(
+      () => new TicketsService(db).handleInboundResendEvent(
+        { type: "email.received", data: { email_id: "eml_test_123" } },
+        "svix_test_123",
+      ),
+      (error: { getStatus?: () => number; getResponse?: () => unknown }) => {
+        assert.equal(error.getStatus?.(), 503);
+        assert.deepEqual(error.getResponse?.(), { error: "inbound_email_not_configured" });
+        return true;
+      },
+    );
+    assert.equal(fetchCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalInboxKey === undefined) delete process.env.RESEND_INBOX_API_KEY; else process.env.RESEND_INBOX_API_KEY = originalInboxKey;
+    if (originalSendKey === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = originalSendKey;
+  }
+});
+
 test("Resend support inbox event uses Svix ID and fetches the inbound thread message", async () => {
   const originalFetch = globalThis.fetch;
-  const originalKey = process.env.RESEND_API_KEY;
+  const originalInboxKey = process.env.RESEND_INBOX_API_KEY;
   const originalInbox = process.env.RESEND_SUPPORT_INBOX_ID;
   const calls: Array<{ sql: string; values: unknown[] }> = [];
   let fetchedUrl = "";
-  process.env.RESEND_API_KEY = "re_test";
+  process.env.RESEND_INBOX_API_KEY = "re_inbox_test";
   process.env.RESEND_SUPPORT_INBOX_ID = "68c9e270-af05-4298-b80e-7377b0fe019e";
   globalThis.fetch = (async (input: unknown) => {
     fetchedUrl = String(input);
@@ -79,7 +111,7 @@ test("Resend support inbox event uses Svix ID and fetches the inbound thread mes
     assert.equal(calls[0]?.values[7], "<test-message@example.com>");
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalKey === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = originalKey;
+    if (originalInboxKey === undefined) delete process.env.RESEND_INBOX_API_KEY; else process.env.RESEND_INBOX_API_KEY = originalInboxKey;
     if (originalInbox === undefined) delete process.env.RESEND_SUPPORT_INBOX_ID; else process.env.RESEND_SUPPORT_INBOX_ID = originalInbox;
   }
 });
