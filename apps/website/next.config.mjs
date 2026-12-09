@@ -1,3 +1,4 @@
+// Railway deployment healthcheck is configured to use /en.
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",          // Next.js hydration needs inline bootstrap scripts; no eval anywhere
@@ -8,7 +9,7 @@ const csp = [
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "object-src 'none'",
+  "object-src 'none',
 ].join("; ");
 
 /** @type {import('next').NextConfig} */
