@@ -1632,6 +1632,18 @@ paths:
       responses:
         "200": {description: Templates}
         "403": {description: Forbidden}
+  /v1/admin/otp-templates/{id}:
+    delete:
+      tags: ["OTP templates"]
+      summary: "Delete a non-default OTP template (staff)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Template deleted and audited}
+        "400": {description: The live default template cannot be deleted}
+        "403": {description: Forbidden}
+        "404": {description: Template not found}
   /v1/admin/otp-templates/{id}/review:
     post:
       tags: ["OTP templates"]
@@ -1676,6 +1688,17 @@ paths:
         "200": {description: Inbound emails}
         "403": {description: Forbidden}
 
+  /v1/console/otp-templates/{id}:
+    delete:
+      tags: ["OTP templates"]
+      summary: "Delete a non-default template owned by the customer's organization"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Template deleted and audited}
+        "400": {description: The live default template cannot be deleted}
+        "404": {description: Template not found in the customer's organization}
   /v1/console/otp-templates/{id}/default:
     post:
       tags: ["OTP templates"]

@@ -7,7 +7,7 @@ import { useApp } from "../../../components/Providers";
 type Template={id:string;projectId:string;projectName:string;organization:string;channel:"email"|"whatsapp";locale:string;name:string;subject:string;body:string;status:string;version:number;reviewNote:string|null;createdAt:string;createdBy:string};
 export default function OtpTemplatesPage(){
  const {t}=useApp(); const [rows,setRows]=useState<Template[]|null>(null);const [status,setStatus]=useState("pending");const [err,setErr]=useState("");const [busy,setBusy]=useState("");
- const load=useCallback(async()=>{setRows(null);const r=await api<Template[]>("GET",`/v1/admin/otp-templates?status=${status}`);if(r.ok&&r.data){setRows(r.data);setErr("");}else{setRows([]);setErr(errorText(r));}},[status]);
+ const load=useCallback(async()=>{setRows(null);const r=await api<Template[]>("GET",`/v1/admin/otp-templates?status=${status}`);if(r.ok&&Array.isArray(r.data)){setRows(r.data);setErr("");}else{setRows([]);setErr(errorText(r));}},[status]);
  useEffect(()=>{void load();},[load]);
  async function review(id:string,decision:"approve"|"reject"){setBusy(id);setErr("");const r=await api("POST",`/v1/admin/otp-templates/${id}/review`,{decision});setBusy("");if(!r.ok)setErr(errorText(r));await load();}
  return <><div className="pagehead"><h1>{t("ot.title")}</h1><p>{t("ot.sub")}</p></div>
