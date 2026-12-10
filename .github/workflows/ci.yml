@@ -177,3 +177,11 @@ jobs:
         run: psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -f tests/admin/project-provider-routing.test.sql
       - name: Customer invoice schema SQL test
         run: psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -f tests/admin/customer-invoices.test.sql
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --no-frozen-lockfile
+      - name: OTP templates lifecycle against real Postgres
+        env:
+          OTP_TEST_DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/otp_test
+        run: |
+          pnpm -C backend/api exec tsc -p tsconfig.json
+          node --test backend/api/dist/otp/otp-templates.pg.test.js
