@@ -55,8 +55,8 @@ export class OtpTemplatesService {
   async adminList(c:AuthContext,statusRaw?:string) {
     this.staff(c);
     const status=["pending","approved","rejected"].includes(String(statusRaw))?statusRaw:null;
-    const r=await this.db.pool.query(`SELECT t.id,t.project_id AS "projectId",p.name AS "projectName",o.name AS organization,t.channel,t.locale,t.name,t.subject,t.body,t.status,t.version,t.is_default AS "isDefault",t.review_note AS "reviewNote",t.created_at AS "createdAt",u.email AS "createdBy"
-      FROM otp_message_templates t JOIN projects p ON p.id=t.project_id JOIN organizations o ON o.id=p.organization_id JOIN users u ON u.id=t.created_by
+    const r=await this.db.pool.query(`SELECT t.id,t.project_id AS "projectId",p.name AS "projectName",o.name AS organization,t.channel,t.locale,t.name,t.subject,t.body,t.status,t.version,t.is_default AS "isDefault",t.review_note AS "reviewNote",t.created_at AS "createdAt",COALESCE(u.email::text,'') AS "createdBy"
+      FROM otp_message_templates t JOIN projects p ON p.id=t.project_id JOIN organizations o ON o.id=p.organization_id LEFT JOIN users u ON u.id=t.created_by
       WHERE ($1::text IS NULL OR t.status=$1) ORDER BY CASE WHEN t.status='pending' THEN 0 ELSE 1 END,t.created_at DESC LIMIT 300`,[status]);
     return r.rows;
   }
@@ -94,6 +94,23 @@ export class OtpTemplatesService {
       await q.query("UPDATE otp_message_templates SET is_default=true,updated_at=now() WHERE id=$1::uuid",[idRaw]);
       await writeAudit(q,{actorId:c.userId,action:"otp_template.default_changed",subjectType:"otp_template",subjectId:idRaw,ip:ip??null,meta:{projectId:t.project_id,channel:t.channel,locale:t.locale}});
       return {id:idRaw,isDefault:true};
+    });
+  }
+
+  /** Delete a template that is not the live default. Customers only their own organization's; staff any. Audited. */
+  async remove(c:AuthContext,idRaw:string,ip?:string) {
+    const isStaff=["admin_staff","super_admin"].includes(c.role);
+    if(!isStaff) this.customer(c);
+    if(!isUuid(idRaw)) throw new NotFoundException({error:"not_found"});
+    return this.db.tx(async q=>{
+      const found=await q.query(`SELECT t.id,t.status,t.is_default AS "isDefault",t.project_id,t.channel,t.locale,t.version
+        FROM otp_message_templates t JOIN projects p ON p.id=t.project_id
+        WHERE t.id=$1::uuid AND ($2::uuid IS NULL OR p.organization_id=$2::uuid) FOR UPDATE OF t`,[idRaw,isStaff?null:c.organizationId]);
+      const t=found.rows[0]; if(!t) throw new NotFoundException({error:"not_found"});
+      if(t.isDefault) throw new BadRequestException({error:"default_template_cannot_be_deleted"});
+      await q.query("DELETE FROM otp_message_templates WHERE id=$1::uuid",[idRaw]);
+      await writeAudit(q,{actorId:c.userId,action:"otp_template.deleted",subjectType:"otp_template",subjectId:idRaw,ip:ip??null,meta:{status:t.status,channel:t.channel,locale:t.locale,version:t.version}});
+      return {id:idRaw,deleted:true};
     });
   }
 
