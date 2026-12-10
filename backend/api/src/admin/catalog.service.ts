@@ -4,6 +4,7 @@ import type { AuthContext } from "../auth/auth.service";
 import { isUuid, parseDisplayName, parseEmail, parsePassword } from "../auth/validators";
 import { hashPassword } from "../auth/password";
 import { writeAudit } from "../common/audit";
+import { gatewayHealthEndpoint } from "./provider-health";
 import { buildPublicPricing } from "./public-pricing";
 import { parseCouponInput } from "./coupons";
 
@@ -189,13 +190,12 @@ export class CatalogService {
           }
         }
       } else if (p.kind === "PERSONAL_LINKED_DEVICE") {
-        const base = typeof p.gateway_url === "string" ? p.gateway_url.replace(/\/+$/, "") : "";
-        const token = process.env.WA_GATEWAY_TOKEN ?? "";
-        if (!/^https:\/\/[a-z0-9.-]+$/i.test(base) || token.length < 24) {
-          detail = "gateway_configuration_missing";
+        const healthUrl = gatewayHealthEndpoint(p.gateway_url);
+        if (!healthUrl) {
+          detail = "gateway_url_not_configured";
         } else {
-          const response = await fetch(base + "/health", {
-            headers: { authorization: "Bearer " + token },
+          // The gateway health route is public for Railway health checks; it does not need the message token.
+          const response = await fetch(healthUrl, {
             signal: AbortSignal.timeout(8000),
           }) as unknown as MinimalResponse;
           const data = await response.json().catch(() => ({})) as { ready?: boolean; database?: string };
