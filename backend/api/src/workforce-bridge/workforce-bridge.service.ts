@@ -31,7 +31,7 @@ export class WorkforceBridgeService {
   async recordWorkforceDecision(id: string, decision: "approve" | "reject", decisionRef: string) {
     if(!/^[0-9a-f-]{36}$/i.test(id)) throw new NotFoundException({error:"not_found"});
     return this.db.tx(async c=>{
-      const q=await c.query("SELECT id,status,expires_at FROM workforce_bridge_requests WHERE id=$1 FOR UPDATE",[id]);
+      const q=await c.query("SELECT id,status,expires_at,workforce_owner_status FROM workforce_bridge_requests WHERE id=$1 FOR UPDATE",[id]);
       const row=q.rows[0]; if(!row) throw new NotFoundException({error:"not_found"});
       if(row.status!=="pending" || new Date(row.expires_at).getTime()<=Date.now()) throw new ConflictException({error:"request_not_pending_or_expired"});
       await c.query("UPDATE workforce_bridge_requests SET workforce_owner_status=$2,workforce_decision_ref=$3,workforce_decided_at=now(),updated_at=now() WHERE id=$1",[id,decision==="approve"?"approved":"rejected",decisionRef.slice(0,80)]);
