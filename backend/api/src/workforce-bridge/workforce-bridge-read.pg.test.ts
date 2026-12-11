@@ -78,7 +78,7 @@ test("after both approvals the reader sees aggregates only", { skip }, async () 
 test("view columns contain no identifiers, contacts, secrets or money", { skip }, async () => {
   const cols = (await pool.query("SELECT column_name FROM information_schema.columns WHERE table_schema='workforce_bridge_read' AND table_name = ANY($1)", [V])).rows.map((r) => r.column_name as string);
   assert.ok(cols.length > 0);
-  for (const c of cols) assert.ok(!/(^id$|_id$|email|recipient|code|hash|secret|key$|token|password|name$|subject|amount|balance|cost|price|config|ip$|provider|enabled|maintenance|success_rate|latency|circuit|checked_at|past_sla)/.test(c), `forbidden column ${c}`);
+  for (const c of cols) assert.ok(!/(^id$|_id$|email|recipient|code|hash|secret|key$|token|password|name$|subject|amount|balance|cost|price|config|ip$|enabled|maintenance|success_rate|latency|circuit|checked_at|past_sla)/.test(c), `forbidden column ${c}`);
   assert.deepEqual((await pool.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='workforce_bridge_read' AND table_name = ANY($1) ORDER BY table_name,ordinal_position", [V])).rows, [
     {table_name:"otp_delivery_daily",column_name:"day"},{table_name:"otp_delivery_daily",column_name:"channel"},{table_name:"otp_delivery_daily",column_name:"status"},{table_name:"otp_delivery_daily",column_name:"deliveries"},
     {table_name:"provider_health_latest",column_name:"total_providers"},{table_name:"provider_health_latest",column_name:"healthy"},{table_name:"provider_health_latest",column_name:"unhealthy"},{table_name:"provider_health_latest",column_name:"maintenance"},
@@ -163,6 +163,11 @@ test("a genuine limited LOGIN identity (not SET ROLE): no base tables, no writes
     const me = (await lp.query("SELECT current_user, (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS su")).rows[0];
     assert.deepEqual([me.current_user, me.su], [name, false]);
     const n = (await lp.query("SELECT count(*)::int AS n FROM workforce_bridge_read.ticket_status_summary")).rows[0].n; assert.ok(n >= 1);
+    const daily = (await lp.query("SELECT day,channel,status,deliveries FROM workforce_bridge_read.otp_delivery_daily")).rows;
+    assert.ok(daily.some((r) => r.status === "delivered" && r.deliveries >= 3));
+    assert.ok(!daily.some((r) => r.status === "failed" && r.deliveries < 3), "LOGIN must not see small OTP buckets");
+    const fleet = (await lp.query("SELECT total_providers,healthy,unhealthy,maintenance FROM workforce_bridge_read.provider_health_latest")).rows;
+    assert.equal(fleet.length, 1); assert.equal(fleet[0].total_providers, fleet[0].healthy + fleet[0].unhealthy + fleet[0].maintenance);
     for (const sql of ["SELECT 1 FROM public.tickets LIMIT 1", "SELECT 1 FROM public.users LIMIT 1", "UPDATE workforce_bridge_read.ticket_status_summary SET tickets=0", "SET ROLE postgres", "CREATE TABLE public.zz(a int)", "SELECT pg_read_file('/etc/passwd')"])
       await assert.rejects(() => lp.query(sql), /permission denied|cannot update view/i, sql);
     const err = await lp.query("SELECT * FROM public.tickets").catch((e: Error) => e.message);
@@ -170,6 +175,7 @@ test("a genuine limited LOGIN identity (not SET ROLE): no base tables, no writes
     // caller-supplied predicates that error on a value must not run below the grant gate when no grant exists
     const id = (await pool.query("SELECT id FROM workforce_bridge_requests WHERE status='approved' LIMIT 1")).rows[0].id;
     await svc.revoke(owner, id);
+    for (const sql of ["SELECT * FROM workforce_bridge_read.ticket_status_summary", "SELECT * FROM workforce_bridge_read.otp_delivery_daily", "SELECT * FROM workforce_bridge_read.provider_health_latest"]) { const r = await lp.query(sql); assert.equal(r.rowCount, 0, `revocation must close every view: ${sql}`); }
     for (const sql of ["SELECT * FROM workforce_bridge_read.ticket_status_summary WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.otp_delivery_daily WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.provider_health_latest WHERE total_providers::text = 'x'"]) {
       const r = await lp.query(sql); assert.equal(r.rowCount, 0, sql);
     }
