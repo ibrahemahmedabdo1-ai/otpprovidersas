@@ -33,7 +33,7 @@ export class WorkforceBridgeService {
     return this.db.tx(async c=>{
       const q=await c.query("SELECT id,status,expires_at,workforce_owner_status FROM workforce_bridge_requests WHERE id=$1 FOR UPDATE",[id]);
       const row=q.rows[0]; if(!row) throw new NotFoundException({error:"not_found"});
-      if(row.status!=="pending" || new Date(row.expires_at).getTime()<=Date.now()) throw new ConflictException({error:"request_not_pending_or_expired"});
+      if(row.status!=="pending" || row.workforce_owner_status!=="pending" || new Date(row.expires_at).getTime()<=Date.now()) throw new ConflictException({error:"request_not_pending_or_already_decided"});
       await c.query("UPDATE workforce_bridge_requests SET workforce_owner_status=$2,workforce_decision_ref=$3,workforce_decided_at=now(),updated_at=now() WHERE id=$1",[id,decision==="approve"?"approved":"rejected",decisionRef.slice(0,80)]);
       await c.query("INSERT INTO workforce_bridge_audit(request_id,event) VALUES($1,$2)",[id,decision==="approve"?"workforce_approved":"workforce_rejected"]);
       return {id,workforceOwnerStatus:decision==="approve"?"approved":"rejected",otpOwnerDecisionStillRequired:true,credentialIssued:false};
