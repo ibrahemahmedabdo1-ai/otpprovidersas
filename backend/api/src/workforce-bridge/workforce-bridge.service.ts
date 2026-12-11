@@ -28,7 +28,18 @@ export class WorkforceBridgeService {
       return {id,scope:"aggregate_status_read",status:"pending",requiresWorkforceOwnerApproval:true,requiresOtpProviderOwnerApproval:true,credentialIssued:false};
     });
   }
-  async recordWorkforceDecision(id: string, decision: "approve" | "reject", decisionRef: string) {\n    if(!/^[0-9a-f-]{36}$/i.test(id)) throw new NotFoundException({error:"not_found"});\n    return this.db.tx(async c=>{\n      const q=await c.query("SELECT id,status,expires_at FROM workforce_bridge_requests WHERE id=$1 FOR UPDATE",[id]);\n      const row=q.rows[0]; if(!row) throw new NotFoundException({error:"not_found"});\n      if(row.status!=="pending" || new Date(row.expires_at).getTime()<=Date.now()) throw new ConflictException({error:"request_not_pending_or_expired"});\n      await c.query("UPDATE workforce_bridge_requests SET workforce_owner_status=$2,workforce_decision_ref=$3,workforce_decided_at=now(),updated_at=now() WHERE id=$1",[id,decision==="approve"?"approved":"rejected",decisionRef.slice(0,80)]);\n      await c.query("INSERT INTO workforce_bridge_audit(request_id,event) VALUES($1,$2)",[id,decision==="approve"?"workforce_approved":"workforce_rejected"]);\n      return {id,workforceOwnerStatus:decision==="approve"?"approved":"rejected",otpOwnerDecisionStillRequired:true,credentialIssued:false};\n    });\n  }\n  async decide(ctx: AuthContext, id: string, body: unknown, ip?: string) {
+  async recordWorkforceDecision(id: string, decision: "approve" | "reject", decisionRef: string) {
+    if(!/^[0-9a-f-]{36}$/i.test(id)) throw new NotFoundException({error:"not_found"});
+    return this.db.tx(async c=>{
+      const q=await c.query("SELECT id,status,expires_at FROM workforce_bridge_requests WHERE id=$1 FOR UPDATE",[id]);
+      const row=q.rows[0]; if(!row) throw new NotFoundException({error:"not_found"});
+      if(row.status!=="pending" || new Date(row.expires_at).getTime()<=Date.now()) throw new ConflictException({error:"request_not_pending_or_expired"});
+      await c.query("UPDATE workforce_bridge_requests SET workforce_owner_status=$2,workforce_decision_ref=$3,workforce_decided_at=now(),updated_at=now() WHERE id=$1",[id,decision==="approve"?"approved":"rejected",decisionRef.slice(0,80)]);
+      await c.query("INSERT INTO workforce_bridge_audit(request_id,event) VALUES($1,$2)",[id,decision==="approve"?"workforce_approved":"workforce_rejected"]);
+      return {id,workforceOwnerStatus:decision==="approve"?"approved":"rejected",otpOwnerDecisionStillRequired:true,credentialIssued:false};
+    });
+  }
+  async decide(ctx: AuthContext, id: string, body: unknown, ip?: string) {
     this.owner(ctx);
     if(!/^[0-9a-f-]{36}$/i.test(id)) throw new NotFoundException({error:"not_found"});
     const decision=(body as {decision?:unknown}|null)?.decision;
