@@ -49,11 +49,11 @@ import { InvoiceController } from "./admin/invoice.controller";
 import { InvoiceService } from "./admin/invoice.service";
 import { CustomerOtpTemplatesController, AdminOtpTemplatesController } from "./otp/otp-templates.controller";
 import { OtpTemplatesService } from "./otp/otp-templates.service";
-import { WorkforceBridgeController } from "./workforce-bridge/workforce-bridge.controller";
+import { WorkforceBridgeController, WorkforceBridgeCallbackController } from "./workforce-bridge/workforce-bridge.controller";
 import { WorkforceBridgeService } from "./workforce-bridge/workforce-bridge.service";
 
 @Module({
-  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, AdminTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController, CustomerOtpTemplatesController, AdminOtpTemplatesController, WorkforceBridgeController],
+  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, AdminTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController, CustomerOtpTemplatesController, AdminOtpTemplatesController, WorkforceBridgeController, WorkforceBridgeCallbackController],
   providers: [
     DbService, AuthService, MfaService, AuthGuard, ProjectsService, OtpService, LiveOtpDeliveryService, ApiKeyGuard, WalletService, AdminService, CatalogService, TicketsService, SchedulerService, WebhooksService, StatsService, TranslationService, PreferencesService, SupportDepositsService, WhatsAppAdminService, DashboardService, CustomerVerificationService, NotificationsService, SystemMapService, InvoiceService, OtpTemplatesService, WorkforceBridgeService,
     { provide: CONFIG, useFactory: () => loadConfig(process.env) },
