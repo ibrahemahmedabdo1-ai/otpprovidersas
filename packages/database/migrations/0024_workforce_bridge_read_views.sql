@@ -1,12 +1,7 @@
--- SECURITY NOTES: no SECURITY DEFINER function exists. Views run with their OWNER's rights (default security_invoker=off) on purpose, so the
--- reader needs no base-table grant; security_barrier=true stops caller-supplied predicates from being pushed below the grant gate.
--- Base tables must not enable row level security (owner would bypass it) - a test fails if that ever changes.
--- Aggregate-only, read-only views for the AI Workforce bridge.
--- Hard guarantees (enforced by tests/CI):
---   * views expose counts / rates only: no ids, recipients, codes, hashes, emails, names, amounts, balances or keys;
---   * every view returns ZERO rows unless an approved, unexpired, non-revoked dual-owner request exists
---     (so revocation/expiry take effect immediately, with no credential rotation needed);
---   * the NOLOGIN role below gets SELECT on these views and nothing else. No login role/credential is created here.
+-- SECURITY NOTES: no SECURITY DEFINER function exists. Views run with their OWNER's rights intentionally;
+-- security_barrier=true prevents caller predicates from being pushed below the approval gate.
+-- Base tables must not enable RLS (owner-run views bypass it); CI fails if that changes.
+-- Aggregate-only output. Small groups (<3 rows) are suppressed to reduce singling-out risk.
 CREATE SCHEMA IF NOT EXISTS workforce_bridge_read;
 
 DO $$ BEGIN
@@ -21,25 +16,45 @@ CREATE VIEW workforce_bridge_read.grant_state WITH (security_barrier = true) AS
                     AND otp_owner_status = 'approved' AND workforce_owner_status = 'approved'
                     AND expires_at > now() AND revoked_at IS NULL) AS active;
 
+-- Only day/channel/status/count; suppress buckets smaller than k=3.
 CREATE VIEW workforce_bridge_read.otp_delivery_daily WITH (security_barrier = true) AS
   SELECT date_trunc('day', d.created_at)::date AS day, r.channel, d.status, count(*)::int AS deliveries
     FROM public.otp_deliveries d JOIN public.otp_requests r ON r.id = d.otp_request_id
    WHERE d.created_at >= now() - interval '30 days'
      AND (SELECT active FROM workforce_bridge_read.grant_state)
-   GROUP BY 1, 2, 3;
+   GROUP BY 1, 2, 3
+  HAVING count(*) >= 3;
 
+-- One row of fleet-wide counts; never expose provider names, keys, IDs, channels or per-provider metrics.
 CREATE VIEW workforce_bridge_read.provider_health_latest WITH (security_barrier = true) AS
-  SELECT p.key AS provider, p.channel, p.enabled, p.maintenance, h.status, h.success_rate, h.p95_latency_ms, h.circuit_state, h.checked_at
-    FROM public.providers p
-    LEFT JOIN LATERAL (SELECT * FROM public.provider_health x WHERE x.provider_id = p.id ORDER BY x.checked_at DESC LIMIT 1) h ON true
-   WHERE (SELECT active FROM workforce_bridge_read.grant_state);
+  WITH latest AS (
+    SELECT p.id, p.enabled, p.maintenance, h.status, h.circuit_state
+      FROM public.providers p
+      LEFT JOIN LATERAL (SELECT x.status, x.circuit_state FROM public.provider_health x
+                          WHERE x.provider_id = p.id ORDER BY x.checked_at DESC LIMIT 1) h ON true
+  ), classified AS (
+    SELECT CASE
+      WHEN maintenance THEN 'maintenance'
+      WHEN enabled AND status = 'healthy' AND circuit_state = 'closed' THEN 'healthy'
+      ELSE 'unhealthy'
+    END AS health_bucket
+    FROM latest
+  )
+  SELECT count(*)::int AS total_providers,
+         count(*) FILTER (WHERE health_bucket = 'healthy')::int AS healthy,
+         count(*) FILTER (WHERE health_bucket = 'unhealthy')::int AS unhealthy,
+         count(*) FILTER (WHERE health_bucket = 'maintenance')::int AS maintenance
+    FROM classified
+   WHERE (SELECT active FROM workforce_bridge_read.grant_state)
+  HAVING count(*) >= 1;
 
+-- Only status/priority/count; suppress small groups (<3).
 CREATE VIEW workforce_bridge_read.ticket_status_summary WITH (security_barrier = true) AS
-  SELECT t.status, t.priority, count(*)::int AS tickets,
-         (count(*) FILTER (WHERE t.status NOT IN ('resolved','closed') AND t.sla_due_at IS NOT NULL AND t.sla_due_at < now()))::int AS past_sla
+  SELECT t.status, t.priority, count(*)::int AS tickets
     FROM public.tickets t
    WHERE (SELECT active FROM workforce_bridge_read.grant_state)
-   GROUP BY 1, 2;
+   GROUP BY 1, 2
+  HAVING count(*) >= 3;
 
 ALTER DEFAULT PRIVILEGES IN SCHEMA workforce_bridge_read REVOKE ALL ON TABLES FROM PUBLIC;
 REVOKE ALL ON SCHEMA workforce_bridge_read FROM PUBLIC;
