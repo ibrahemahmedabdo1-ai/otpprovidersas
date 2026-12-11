@@ -14,7 +14,7 @@ export class WorkforceBridgeService {
   async list(ctx: AuthContext) {
     this.owner(ctx);
     const r = await this.db.pool.query(
-      "SELECT id,scope,policy_version,otp_owner_status,workforce_owner_status,status,expires_at,created_at,otp_decided_at,workforce_decided_at FROM workforce_bridge_requests ORDER BY created_at DESC LIMIT 30"
+      "SELECT id,scope,policy_version,otp_owner_status,workforce_owner_status,CASE WHEN status IN ('pending','approved') AND expires_at<=now() THEN 'expired' ELSE status END AS status,expires_at,created_at,otp_decided_at,workforce_decided_at,revoked_at FROM workforce_bridge_requests ORDER BY created_at DESC LIMIT 30"
     );
     return { requests: r.rows };
   }
@@ -26,6 +26,20 @@ export class WorkforceBridgeService {
       await c.query("INSERT INTO workforce_bridge_audit(request_id,actor_id,event) VALUES($1,$2,'requested')",[id,ctx.userId]);
       await writeAudit(c,{actorId:ctx.userId,action:"workforce_bridge.requested",subjectType:"workforce_bridge",subjectId:id,ip:cleanIp(ip),meta:{scope:"aggregate_status_read",policyVersion:"v1"}});
       return {id,scope:"aggregate_status_read",status:"pending",requiresWorkforceOwnerApproval:true,requiresOtpProviderOwnerApproval:true,credentialIssued:false};
+    });
+  }
+  /** Immediate revocation: terminal and irreversible. Also withdraws a pending request. */
+  async revoke(ctx: AuthContext, id: string, ip?: string) {
+    this.owner(ctx);
+    if(!/^[0-9a-f-]{36}$/i.test(id)) throw new NotFoundException({error:"not_found"});
+    return this.db.tx(async c=>{
+      const q=await c.query("SELECT id,status FROM workforce_bridge_requests WHERE id=$1 FOR UPDATE",[id]);
+      const row=q.rows[0]; if(!row) throw new NotFoundException({error:"not_found"});
+      if(row.status!=="pending" && row.status!=="approved") throw new ConflictException({error:"request_not_revocable"});
+      await c.query("UPDATE workforce_bridge_requests SET status='revoked',revoked_by=$2,revoked_at=now(),updated_at=now() WHERE id=$1",[id,ctx.userId]);
+      await c.query("INSERT INTO workforce_bridge_audit(request_id,actor_id,event) VALUES($1,$2,'revoked')",[id,ctx.userId]);
+      await writeAudit(c,{actorId:ctx.userId,action:"workforce_bridge.revoked",subjectType:"workforce_bridge",subjectId:id,ip:cleanIp(ip),meta:{previousStatus:row.status}});
+      return {id,status:"revoked",credentialIssued:false};
     });
   }
   async recordWorkforceDecision(id: string, decision: "approve" | "reject", decisionRef: string) {

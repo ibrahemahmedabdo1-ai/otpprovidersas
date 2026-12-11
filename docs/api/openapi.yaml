@@ -1744,6 +1744,18 @@ paths:
       responses:
         "200": {description: Decision recorded; no credential issued}
         "409": {description: Workforce owner approval missing or request expired}
+  /v1/admin/workforce-bridge/requests/{id}/revoke:
+    post:
+      tags: ["Workforce bridge"]
+      summary: "Immediately revoke a pending or approved bridge request (irreversible, audited)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200": {description: Request revoked}
+        "403": {description: Super Admin MFA required}
+        "404": {description: Request not found}
+        "409": {description: Request already decided, expired or revoked}
   /v1/internal/workforce-bridge/{id}/decision:
     post:
       tags: ["Workforce bridge"]

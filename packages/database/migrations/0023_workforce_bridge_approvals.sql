@@ -13,6 +13,8 @@ CREATE TABLE workforce_bridge_requests (
   otp_decided_at timestamptz,
   workforce_decision_ref text,
   workforce_decided_at timestamptz,
+  revoked_by uuid REFERENCES users(id),
+  revoked_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (status <> 'approved' OR (otp_owner_status = 'approved' AND workforce_owner_status = 'approved' AND expires_at > now()))
@@ -25,3 +27,27 @@ CREATE TABLE workforce_bridge_audit (
   event text NOT NULL CHECK (event IN ('requested','otp_approved','otp_rejected','workforce_approved','workforce_rejected','expired','revoked')),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Scope, requester and expiry are immutable after creation; terminal states cannot be reopened.
+CREATE FUNCTION workforce_bridge_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.scope IS DISTINCT FROM OLD.scope OR NEW.requested_by IS DISTINCT FROM OLD.requested_by
+     OR NEW.expires_at IS DISTINCT FROM OLD.expires_at OR NEW.policy_version IS DISTINCT FROM OLD.policy_version THEN
+    RAISE EXCEPTION 'workforce_bridge_request_immutable';
+  END IF;
+  IF OLD.status IN ('rejected','expired','revoked') AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'workforce_bridge_terminal_state';
+  END IF;
+  IF OLD.otp_owner_status <> 'pending' AND NEW.otp_owner_status IS DISTINCT FROM OLD.otp_owner_status THEN
+    RAISE EXCEPTION 'workforce_bridge_decision_final';
+  END IF;
+  IF OLD.workforce_owner_status <> 'pending' AND NEW.workforce_owner_status IS DISTINCT FROM OLD.workforce_owner_status THEN
+    RAISE EXCEPTION 'workforce_bridge_decision_final';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER workforce_bridge_requests_guard BEFORE UPDATE ON workforce_bridge_requests FOR EACH ROW EXECUTE FUNCTION workforce_bridge_guard();
+
+CREATE FUNCTION workforce_bridge_audit_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'workforce_bridge_audit_is_append_only'; END $$;
+CREATE TRIGGER workforce_bridge_audit_no_change BEFORE UPDATE OR DELETE ON workforce_bridge_audit FOR EACH ROW EXECUTE FUNCTION workforce_bridge_audit_append_only();
