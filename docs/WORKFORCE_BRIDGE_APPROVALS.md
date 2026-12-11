@@ -13,3 +13,7 @@ Set `WORKFORCE_BRIDGE_SECRET` as the same high-entropy random secret in both ser
 
 ## Important limitation
 Even after both owners approve, the request remains an approval record only: `credentialIssued=false`. Credential provisioning, aggregate-only SQL views, read-only database grants, revocation endpoint, and employee read tasks are deliberately not included in this change. Do not enable production reads until those are implemented and tested separately.
+
+## Aggregate read layer (migration 0024) — test environment first
+`workforce_bridge_read` exposes three count-only views (`otp_delivery_daily`, `provider_health_latest`, `ticket_status_summary`). Each returns zero rows unless an approved, unexpired, non-revoked dual-owner request exists, so revocation and expiry close the data path immediately. The `NOLOGIN` role `workforce_bridge_reader` has `SELECT` on those three views only; no login role or credential is created by the migration. Credential provisioning remains a separate, reviewed production step and is **not** performed.
+Excluded by design: OTP codes/hashes, recipients, customer or user data, ticket text, keys/config, balances, ledger or prices.
