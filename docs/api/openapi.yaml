@@ -1709,3 +1709,58 @@ paths:
       responses:
         "200": {description: Default template selected}
         "404": {description: Approved template not found in the customer's organization}
+
+  /v1/admin/workforce-bridge/requests:
+    get:
+      tags: ["Workforce bridge"]
+      summary: "List dual-owner bridge approval requests"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Approval requests; requires Super Admin MFA}
+        "403": {description: Super Admin MFA required}
+    post:
+      tags: ["Workforce bridge"]
+      summary: "Create a 24-hour request for aggregate-only read access"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "201": {description: Request created; no credential issued}
+        "403": {description: Super Admin MFA required}
+  /v1/admin/workforce-bridge/requests/{id}/decision:
+    post:
+      tags: ["Workforce bridge"]
+      summary: "Record OTPProvider owner decision after Workforce owner approval"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approve, reject]}
+      responses:
+        "200": {description: Decision recorded; no credential issued}
+        "409": {description: Workforce owner approval missing or request expired}
+  /v1/internal/workforce-bridge/{id}/decision:
+    post:
+      tags: ["Workforce bridge"]
+      summary: "Receive a timestamped HMAC-SHA256 Workforce owner decision"
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: X-Bridge-Timestamp, in: header, required: true, schema: {type: string}}
+        - {name: X-Bridge-Signature, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approve, reject]}
+      responses:
+        "200": {description: Workforce owner decision recorded}
+        "401": {description: Invalid or expired signature}
