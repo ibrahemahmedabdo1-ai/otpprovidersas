@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Req, UseGuards, UnauthorizedException, BadRequestException } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Post, Req, UseGuards, UnauthorizedException } from "@nestjs/common";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { AuthGuard, type AuthedRequest } from "../auth/auth.guard";
 import { WorkforceBridgeService } from "./workforce-bridge.service";
