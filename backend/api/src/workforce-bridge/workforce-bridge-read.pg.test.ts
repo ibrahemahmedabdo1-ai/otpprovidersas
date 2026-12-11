@@ -37,7 +37,7 @@ before(async () => {
   svc = new WorkforceBridgeService(db);
   // isolate from other test files: no other request may be active during this file
   await pool.query("ALTER TABLE workforce_bridge_requests DISABLE TRIGGER workforce_bridge_requests_guard");
-  await pool.query("UPDATE workforce_bridge_requests SET status='revoked', revoked_at=now() WHERE status IN ('pending','approved')");
+  await pool.query("UPDATE workforce_bridge_requests SET status='revoked', revoked_at=now(), revoked_by=(SELECT id FROM users LIMIT 1) WHERE status IN ('pending','approved')");
   await pool.query("ALTER TABLE workforce_bridge_requests ENABLE TRIGGER workforce_bridge_requests_guard");
   const u = (await pool.query("INSERT INTO users(email,role,status,mfa_required) VALUES ($1,'super_admin','active',true) RETURNING id", [`own-${run}@bridge-read.local`])).rows[0].id as string;
   owner = { userId: u, role: "super_admin", mfaVerified: true, mfaPending: false } as unknown as AuthContext;
@@ -112,8 +112,59 @@ test("immediate revocation closes the data path with no credential rotation", { 
 });
 
 test("an expired approved grant returns nothing", { skip }, async () => {
-  await pool.query("INSERT INTO workforce_bridge_requests(requested_by,scope,otp_owner_status,workforce_owner_status,status,expires_at) VALUES ($1,'aggregate_status_read','approved','approved','approved',now()+interval '1500 milliseconds')", [owner.userId]);
+  const a = await approvedGrant();
+  await pool.query("ALTER TABLE workforce_bridge_requests DISABLE TRIGGER workforce_bridge_requests_guard");
+  await pool.query("UPDATE workforce_bridge_requests SET expires_at=now()+interval '1500 milliseconds' WHERE id=$1", [a]);
+  await pool.query("ALTER TABLE workforce_bridge_requests ENABLE TRIGGER workforce_bridge_requests_guard");
   assert.ok((await counts()).otp_delivery_daily > 0);
   await new Promise((r) => setTimeout(r, 1800));
   assert.equal((await counts()).otp_delivery_daily, 0);
+});
+
+test("a grant cannot be forged by direct INSERT or by flipping decisions without evidence", { skip }, async () => {
+  await assert.rejects(() => pool.query("INSERT INTO workforce_bridge_requests(requested_by,scope,otp_owner_status,workforce_owner_status,status) VALUES ($1,'aggregate_status_read','approved','approved','approved')", [owner.userId]), /must_start_pending/);
+  const p = await svc.request(owner);
+  await assert.rejects(() => pool.query("UPDATE workforce_bridge_requests SET status='approved', otp_owner_status='approved', workforce_owner_status='approved' WHERE id=$1", [p.id]), /check/i); // no decider / evidence recorded
+  await assert.rejects(() => pool.query("UPDATE workforce_bridge_requests SET status='revoked' WHERE id=$1", [p.id]), /check/i);          // revocation must name an actor
+  assert.equal((await counts()).otp_delivery_daily, 0);
+  await svc.revoke(owner, p.id);
+});
+
+test("security properties: no SECURITY DEFINER, pinned search_path, security_barrier views, no RLS on referenced tables, nothing for PUBLIC", { skip }, async () => {
+  const fn = (await pool.query("SELECT proname,prosecdef,proconfig FROM pg_proc WHERE proname LIKE 'workforce_bridge%'")).rows;
+  assert.ok(fn.length >= 3);
+  for (const f of fn) { assert.equal(f.prosecdef, false, f.proname); assert.ok((f.proconfig ?? []).some((c: string) => c.startsWith("search_path=")), `${f.proname} search_path`); }
+  const vs = (await pool.query("SELECT c.relname,c.reloptions FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='workforce_bridge_read' AND c.relkind='v'")).rows;
+  assert.equal(vs.length, 4);
+  for (const v of vs) assert.ok((v.reloptions ?? []).includes("security_barrier=true"), v.relname);
+  const rls = (await pool.query("SELECT relname FROM pg_class WHERE relname = ANY($1) AND relkind='r' AND (relrowsecurity OR relforcerowsecurity)", [["otp_deliveries","otp_requests","providers","provider_health","tickets","workforce_bridge_requests"]])).rows;
+  assert.deepEqual(rls, [], "RLS on a referenced table would be bypassed by owner-run views; review before enabling");
+  const pub = (await pool.query("SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace, aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a WHERE n.nspname='workforce_bridge_read' AND a.grantee=0")).rowCount;
+  assert.equal(pub, 0);
+  const schemaPub = (await pool.query("SELECT 1 FROM pg_namespace, aclexplode(nspacl) a WHERE nspname='workforce_bridge_read' AND a.grantee=0")).rowCount;
+  assert.equal(schemaPub, 0);
+});
+
+test("a genuine limited LOGIN identity (not SET ROLE): no base tables, no writes, no role escape; errors and view text do not leak data", { skip }, async () => {
+  const name = `wbr_login_${run}`;
+  await pool.query(`CREATE ROLE ${name} LOGIN PASSWORD 'test-only-pw' INHERIT IN ROLE workforce_bridge_reader`);
+  const u = new URL(url); u.username = name; u.password = "test-only-pw";
+  const lp = new Pool({ connectionString: u.toString(), max: 1 });
+  try {
+    await approvedGrant();
+    const me = (await lp.query("SELECT current_user, (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS su")).rows[0];
+    assert.deepEqual([me.current_user, me.su], [name, false]);
+    const n = (await lp.query("SELECT count(*)::int AS n FROM workforce_bridge_read.ticket_status_summary")).rows[0].n; assert.ok(n >= 1);
+    for (const sql of ["SELECT 1 FROM public.tickets LIMIT 1", "SELECT 1 FROM public.users LIMIT 1", "UPDATE workforce_bridge_read.ticket_status_summary SET tickets=0", "SET ROLE postgres", "CREATE TABLE public.zz(a int)", "SELECT pg_read_file('/etc/passwd')"])
+      await assert.rejects(() => lp.query(sql), /permission denied|cannot update view/i, sql);
+    const err = await lp.query("SELECT * FROM public.tickets").catch((e: Error) => e.message);
+    assert.ok(!/CUSTOMER-PRIVATE|SECRET/.test(String(err)));
+    // caller-supplied predicates that error on a value must not run below the grant gate when no grant exists
+    const id = (await pool.query("SELECT id FROM workforce_bridge_requests WHERE status='approved' LIMIT 1")).rows[0].id;
+    await svc.revoke(owner, id);
+    for (const sql of ["SELECT * FROM workforce_bridge_read.ticket_status_summary WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.otp_delivery_daily WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.provider_health_latest WHERE provider::int > 0"]) {
+      const r = await lp.query(sql); assert.equal(r.rowCount, 0, sql);
+    }
+    const pgStats = (await lp.query("SELECT 1 FROM pg_stats WHERE tablename IN ('tickets','otp_requests')")).rowCount; assert.equal(pgStats, 0);
+  } finally { await lp.end(); await pool.query(`DROP ROLE IF EXISTS ${name}`); }
 });

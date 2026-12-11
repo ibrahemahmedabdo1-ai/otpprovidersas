@@ -17,7 +17,9 @@ CREATE TABLE workforce_bridge_requests (
   revoked_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (status <> 'approved' OR (otp_owner_status = 'approved' AND workforce_owner_status = 'approved' AND expires_at > now()))
+  CHECK (status <> 'approved' OR (otp_owner_status = 'approved' AND workforce_owner_status = 'approved' AND expires_at > now()
+          AND otp_decided_by IS NOT NULL AND otp_decided_at IS NOT NULL AND workforce_decision_ref IS NOT NULL AND workforce_decided_at IS NOT NULL)),
+  CHECK (status <> 'revoked' OR (revoked_at IS NOT NULL AND revoked_by IS NOT NULL))
 );
 CREATE INDEX workforce_bridge_requests_status_idx ON workforce_bridge_requests(status, created_at DESC);
 CREATE TABLE workforce_bridge_audit (
@@ -29,7 +31,7 @@ CREATE TABLE workforce_bridge_audit (
 );
 
 -- Scope, requester and expiry are immutable after creation; terminal states cannot be reopened.
-CREATE FUNCTION workforce_bridge_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION workforce_bridge_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
   IF NEW.scope IS DISTINCT FROM OLD.scope OR NEW.requested_by IS DISTINCT FROM OLD.requested_by
      OR NEW.expires_at IS DISTINCT FROM OLD.expires_at OR NEW.policy_version IS DISTINCT FROM OLD.policy_version THEN
@@ -48,6 +50,19 @@ BEGIN
 END $$;
 CREATE TRIGGER workforce_bridge_requests_guard BEFORE UPDATE ON workforce_bridge_requests FOR EACH ROW EXECUTE FUNCTION workforce_bridge_guard();
 
-CREATE FUNCTION workforce_bridge_audit_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION workforce_bridge_audit_append_only() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN RAISE EXCEPTION 'workforce_bridge_audit_is_append_only'; END $$;
 CREATE TRIGGER workforce_bridge_audit_no_change BEFORE UPDATE OR DELETE ON workforce_bridge_audit FOR EACH ROW EXECUTE FUNCTION workforce_bridge_audit_append_only();
+
+-- Requests can only be CREATED pending: an approved/expired/revoked row cannot be inserted directly.
+CREATE FUNCTION workforce_bridge_insert_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+  IF NEW.status <> 'pending' OR NEW.otp_owner_status <> 'pending' OR NEW.workforce_owner_status <> 'pending'
+     OR NEW.otp_decided_by IS NOT NULL OR NEW.workforce_decision_ref IS NOT NULL OR NEW.revoked_at IS NOT NULL THEN
+    RAISE EXCEPTION 'workforce_bridge_request_must_start_pending';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER workforce_bridge_requests_insert_guard BEFORE INSERT ON workforce_bridge_requests FOR EACH ROW EXECUTE FUNCTION workforce_bridge_insert_guard();
+
+REVOKE ALL ON FUNCTION workforce_bridge_guard(), workforce_bridge_audit_append_only(), workforce_bridge_insert_guard() FROM PUBLIC;
