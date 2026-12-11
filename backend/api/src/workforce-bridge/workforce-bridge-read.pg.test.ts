@@ -1,4 +1,4 @@
-// Real-Postgres test of the aggregate-only read layer: grant gating, least privilege, no sensitive columns, write denial.
+// Real-Postgres test of aggregate-only k>=3 views: grant gating, least privilege, no sensitive columns, write denial.
 // NOTE: these files share one database and the grant-gating tests need exclusive control of active requests: run with --test-concurrency=1.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -47,8 +47,8 @@ before(async () => {
   const prov = (await pool.query("INSERT INTO providers(key,channel,kind,enabled,maintenance,priority,weight,cost_micro_usd,config) VALUES ($1,'email','RESEND',true,false,1,1,0,'{\"api_key\":\"SECRET-CONFIG\"}') RETURNING id", [`prov-${run}`])).rows[0].id;
   await pool.query("INSERT INTO provider_health(provider_id,status,success_rate,p95_latency_ms,circuit_state) VALUES ($1,'healthy',0.99,420,'closed')", [prov]);
   const req = (await pool.query("INSERT INTO otp_requests(project_id,wallet_id,mode,channel,recipient_hash,recipient_encrypted,code_hash,correlation_id,max_attempts,expires_at) VALUES ($1,$2,'test','email','HASH-SECRET','ENC-SECRET','CODE-HASH-SECRET',$3,5,now()+interval '1 hour') RETURNING id", [proj, wal, `c-${run}`])).rows[0].id;
-  await pool.query("INSERT INTO otp_deliveries(otp_request_id,provider_id,attempt_no,status) VALUES ($1,$2,1,'delivered'),($1,$2,2,'failed')", [req, prov]);
-  await pool.query("INSERT INTO tickets(organization_id,created_by,subject,status,priority,sla_due_at) VALUES ($1,$2,'CUSTOMER-PRIVATE-SUBJECT','open','high',now()-interval '1 hour')", [org, u]);
+  await pool.query("INSERT INTO otp_deliveries(otp_request_id,provider_id,attempt_no,status) VALUES ($1,$2,1,'delivered'),($1,$2,2,'delivered'),($1,$2,3,'delivered'),($1,$2,4,'failed'),($1,$2,5,'failed')", [req, prov]);
+  await pool.query("INSERT INTO tickets(organization_id,created_by,subject,status,priority,sla_due_at) VALUES ($1,$2,'CUSTOMER-PRIVATE-SUBJECT','open','high',now()-interval '1 hour'),($1,$2,'CUSTOMER-PRIVATE-SUBJECT-2','open','high',now()-interval '1 hour'),($1,$2,'CUSTOMER-PRIVATE-SUBJECT-3','open','high',now()-interval '1 hour')", [org, u]);
 });
 after(async () => { if (pool) await pool.end(); });
 
@@ -65,17 +65,25 @@ test("one-sided approval still returns nothing", { skip }, async () => {
 test("after both approvals the reader sees aggregates only", { skip }, async () => {
   const id = await approvedGrant(); (globalThis as { __g?: string }).__g = id;
   const rows = await asReader(async (c) => (await c.query("SELECT * FROM workforce_bridge_read.otp_delivery_daily WHERE deliveries > 0")).rows);
-  assert.ok(rows.some((r) => r.status === "delivered" && r.deliveries >= 1));
+  assert.ok(rows.some((r) => r.status === "delivered" && r.deliveries >= 3));
+  assert.ok(!rows.some((r) => r.status === "failed" && r.deliveries < 3), "small OTP bucket must be suppressed");
+  const provider = await asReader(async (c) => (await c.query("SELECT * FROM workforce_bridge_read.provider_health_latest")).rows);
+  assert.deepEqual(provider, [{ total_providers: 1, healthy: 1, unhealthy: 0, maintenance: 0 }]);
   const all = await asReader(async (c) => JSON.stringify([...(await c.query("SELECT * FROM workforce_bridge_read.otp_delivery_daily")).rows, ...(await c.query("SELECT * FROM workforce_bridge_read.provider_health_latest")).rows, ...(await c.query("SELECT * FROM workforce_bridge_read.ticket_status_summary")).rows]));
   for (const leak of ["SECRET", "PRIVATE-SUBJECT", "@bridge-read.local", "api_key"]) assert.ok(!all.includes(leak), `leaked ${leak}`);
   const t = await asReader(async (c) => (await c.query("SELECT * FROM workforce_bridge_read.ticket_status_summary")).rows);
-  assert.ok(t.some((r) => r.status === "open" && r.past_sla >= 1));
+  assert.deepEqual(t, [{ status: "open", priority: "high", tickets: 3 }]);
 });
 
 test("view columns contain no identifiers, contacts, secrets or money", { skip }, async () => {
   const cols = (await pool.query("SELECT column_name FROM information_schema.columns WHERE table_schema='workforce_bridge_read' AND table_name = ANY($1)", [V])).rows.map((r) => r.column_name as string);
   assert.ok(cols.length > 0);
-  for (const c of cols) assert.ok(!/(^id$|_id$|email|recipient|code|hash|secret|key$|token|password|name$|subject|amount|balance|cost|price|config|ip$)/.test(c), `forbidden column ${c}`);
+  for (const c of cols) assert.ok(!/(^id$|_id$|email|recipient|code|hash|secret|key$|token|password|name$|subject|amount|balance|cost|price|config|ip$|provider|channel|enabled|maintenance|success_rate|latency|circuit|checked_at|past_sla)/.test(c), `forbidden column ${c}`);
+  assert.deepEqual((await pool.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='workforce_bridge_read' AND table_name = ANY($1) ORDER BY table_name,ordinal_position", [V])).rows, [
+    {table_name:"otp_delivery_daily",column_name:"day"},{table_name:"otp_delivery_daily",column_name:"channel"},{table_name:"otp_delivery_daily",column_name:"status"},{table_name:"otp_delivery_daily",column_name:"deliveries"},
+    {table_name:"provider_health_latest",column_name:"total_providers"},{table_name:"provider_health_latest",column_name:"healthy"},{table_name:"provider_health_latest",column_name:"unhealthy"},{table_name:"provider_health_latest",column_name:"maintenance"},
+    {table_name:"ticket_status_summary",column_name:"status"},{table_name:"ticket_status_summary",column_name:"priority"},{table_name:"ticket_status_summary",column_name:"tickets"}
+  ]);
 });
 
 test("least privilege: reader cannot touch any base table or the internal helper", { skip }, async () => {
@@ -162,7 +170,7 @@ test("a genuine limited LOGIN identity (not SET ROLE): no base tables, no writes
     // caller-supplied predicates that error on a value must not run below the grant gate when no grant exists
     const id = (await pool.query("SELECT id FROM workforce_bridge_requests WHERE status='approved' LIMIT 1")).rows[0].id;
     await svc.revoke(owner, id);
-    for (const sql of ["SELECT * FROM workforce_bridge_read.ticket_status_summary WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.otp_delivery_daily WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.provider_health_latest WHERE provider::int > 0"]) {
+    for (const sql of ["SELECT * FROM workforce_bridge_read.ticket_status_summary WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.otp_delivery_daily WHERE status::int > 0", "SELECT * FROM workforce_bridge_read.provider_health_latest WHERE total_providers::text = 'x'"]) {
       const r = await lp.query(sql); assert.equal(r.rowCount, 0, sql);
     }
     const pgStats = (await lp.query("SELECT 1 FROM pg_stats WHERE tablename IN ('tickets','otp_requests')")).rowCount; assert.equal(pgStats, 0);
