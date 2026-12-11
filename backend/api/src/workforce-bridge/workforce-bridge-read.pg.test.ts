@@ -1,4 +1,5 @@
 // Real-Postgres test of the aggregate-only read layer: grant gating, least privilege, no sensitive columns, write denial.
+// NOTE: these files share one database and the grant-gating tests need exclusive control of active requests: run with --test-concurrency=1.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
