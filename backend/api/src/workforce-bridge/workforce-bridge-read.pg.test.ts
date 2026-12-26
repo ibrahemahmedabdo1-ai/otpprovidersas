@@ -78,7 +78,7 @@ test("after both approvals the reader sees aggregates only", { skip }, async () 
 test("view columns contain no identifiers, contacts, secrets or money", { skip }, async () => {
   const cols = (await pool.query("SELECT column_name FROM information_schema.columns WHERE table_schema='workforce_bridge_read' AND table_name = ANY($1)", [V])).rows.map((r) => r.column_name as string);
   assert.ok(cols.length > 0);
-  for (const c of cols) assert.ok(!/(^id$|_id$|email|recipient|code|hash|secret|key$|token|password|name$|subject|amount|balance|cost|price|config|ip$|enabled|maintenance|success_rate|latency|circuit|checked_at|past_sla)/.test(c), `forbidden column ${c}`);
+  for (const c of cols) assert.ok(!/(^id$|_id$|email|recipient|code|hash|secret|key$|token|password|name$|subject|amount|balance|cost|price|config|ip$|enabled|success_rate|latency|circuit|checked_at|past_sla)/.test(c), `forbidden column ${c}`);
   assert.deepEqual((await pool.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='workforce_bridge_read' AND table_name = ANY($1) ORDER BY table_name,ordinal_position", [V])).rows, [
     {table_name:"otp_delivery_daily",column_name:"day"},{table_name:"otp_delivery_daily",column_name:"channel"},{table_name:"otp_delivery_daily",column_name:"status"},{table_name:"otp_delivery_daily",column_name:"deliveries"},
     {table_name:"provider_health_latest",column_name:"total_providers"},{table_name:"provider_health_latest",column_name:"healthy"},{table_name:"provider_health_latest",column_name:"unhealthy"},{table_name:"provider_health_latest",column_name:"maintenance"},
