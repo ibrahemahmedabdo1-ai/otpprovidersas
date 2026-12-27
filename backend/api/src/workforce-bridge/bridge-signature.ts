@@ -27,3 +27,10 @@ export function verifyBridgeListSignature(secret:string|undefined,ts:string|unde
   const time=validTimestamp(ts,now);if(time!=="valid")return time;
   return validMac(secret,["GET","requests",ts].join("."),signature)?"ok":"bridge_signature_invalid";
 }
+
+/** The signed Workforce actor must match the immutable owner UUID configured by the OTPProvider operator. */
+export function isExpectedBridgeOwnerRef(expected: string | undefined, actorRef: unknown): boolean {
+  return typeof expected === "string" && /^[0-9a-f-]{36}$/i.test(expected) &&
+    typeof actorRef === "string" && /^[0-9a-f-]{36}$/i.test(actorRef) &&
+    expected.toLowerCase() === actorRef.toLowerCase();
+}
