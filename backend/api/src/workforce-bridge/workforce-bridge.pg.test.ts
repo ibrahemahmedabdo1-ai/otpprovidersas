@@ -31,6 +31,7 @@ before(async () => {
 });
 after(async () => { if (pool) await pool.end(); });
 
+const workforceActor = "22222222-2222-4222-8222-222222222222";
 const events = async (id: string) => (await pool.query("SELECT event FROM workforce_bridge_audit WHERE request_id=$1 ORDER BY id", [id])).rows.map((r) => r.event as string);
 const status = async (id: string) => (await pool.query("SELECT status FROM workforce_bridge_requests WHERE id=$1", [id])).rows[0].status as string;
 
@@ -53,27 +54,29 @@ test("OTPProvider owner alone cannot approve; Workforce owner alone is not enoug
   const a = await svc.request(owner);
   await assert.rejects(() => svc.decide(owner, a.id, { decision: "approve" }), ConflictException);
   assert.equal(await status(a.id), "pending");
-  await svc.recordWorkforceDecision(a.id, "approve", "ref");
+  await svc.recordWorkforceDecision(a.id, "approve", "22222222-2222-4222-8222-222222222222");
   assert.equal(await status(a.id), "pending"); // second approval still required
 });
 
-test("both approvals -> approved, still no credential; decisions are final and not repeatable", { skip }, async () => {
+test("both approvals -> approved, Workforce actor identity is persisted, still no credential", { skip }, async () => {
   const a = await svc.request(owner);
-  await svc.recordWorkforceDecision(a.id, "approve", "ref");
+  await svc.recordWorkforceDecision(a.id, "approve", "22222222-2222-4222-8222-222222222222");
   const d = await svc.decide(owner, a.id, { decision: "approve" });
   assert.deepEqual([d.status, d.credentialIssued, d.nextStep], ["approved", false, "credential_provisioning_not_implemented"]);
   assert.deepEqual(await events(a.id), ["requested", "workforce_approved", "otp_approved"]);
-  await assert.rejects(() => svc.recordWorkforceDecision(a.id, "reject", "replay"), ConflictException); // replay / flip
+  const identity = await pool.query("SELECT actor_ref FROM workforce_bridge_audit WHERE request_id=$1 AND event='workforce_approved'", [a.id]);
+  assert.equal(identity.rows[0]?.actor_ref, workforceActor);
+  await assert.rejects(() => svc.recordWorkforceDecision(a.id, "reject", "33333333-3333-4333-8333-333333333333"), ConflictException); // replay / flip
   await assert.rejects(() => svc.decide(owner, a.id, { decision: "approve" }), ConflictException);     // no second grant
   assert.equal(await status(a.id), "approved");
 });
 
 test("rejection by either party is terminal", { skip }, async () => {
   const a = await svc.request(owner);
-  await svc.recordWorkforceDecision(a.id, "reject", "ref");
+  await svc.recordWorkforceDecision(a.id, "reject", "22222222-2222-4222-8222-222222222222");
   await assert.rejects(() => svc.decide(owner, a.id, { decision: "approve" }), ConflictException);
   const b = await svc.request(owner);
-  await svc.recordWorkforceDecision(b.id, "approve", "ref");
+  await svc.recordWorkforceDecision(b.id, "approve", "22222222-2222-4222-8222-222222222222");
   assert.equal((await svc.decide(owner, b.id, { decision: "reject" })).status, "rejected");
   await assert.rejects(() => svc.revoke(owner, b.id), ConflictException);
 });
@@ -82,7 +85,7 @@ test("invalid decision payloads and malformed ids are rejected", { skip }, async
   const a = await svc.request(owner);
   for (const body of [null, {}, { decision: "maybe" }, { decision: ["approve"] }]) await assert.rejects(() => svc.decide(owner, a.id, body), BadRequestException);
   await assert.rejects(() => svc.decide(owner, "not-a-uuid", { decision: "approve" }), NotFoundException);
-  await assert.rejects(() => svc.recordWorkforceDecision(randomUUID(), "approve", "x"), NotFoundException);
+  await assert.rejects(() => svc.recordWorkforceDecision(randomUUID(), "approve", "44444444-4444-4444-8444-444444444444"), NotFoundException);
 });
 
 test("expired requests cannot be approved and are listed as expired", { skip }, async () => {
@@ -90,7 +93,7 @@ test("expired requests cannot be approved and are listed as expired", { skip }, 
   await pool.query("ALTER TABLE workforce_bridge_requests DISABLE TRIGGER workforce_bridge_requests_guard");
   await pool.query("UPDATE workforce_bridge_requests SET expires_at=now()-interval '1 minute' WHERE id=$1", [a.id]);
   await pool.query("ALTER TABLE workforce_bridge_requests ENABLE TRIGGER workforce_bridge_requests_guard");
-  await assert.rejects(() => svc.recordWorkforceDecision(a.id, "approve", "x"), ConflictException);
+  await assert.rejects(() => svc.recordWorkforceDecision(a.id, "approve", "44444444-4444-4444-8444-444444444444"), ConflictException);
   await assert.rejects(() => svc.decide(owner, a.id, { decision: "approve" }), ConflictException);
   const listed = (await svc.list(owner)).requests.find((r: { id: string }) => r.id === a.id);
   assert.equal(listed?.status, "expired");
@@ -98,7 +101,7 @@ test("expired requests cannot be approved and are listed as expired", { skip }, 
 
 test("immediate revocation of an approved grant; irreversible; audited", { skip }, async () => {
   const a = await svc.request(owner);
-  await svc.recordWorkforceDecision(a.id, "approve", "ref"); await svc.decide(owner, a.id, { decision: "approve" });
+  await svc.recordWorkforceDecision(a.id, "approve", "22222222-2222-4222-8222-222222222222"); await svc.decide(owner, a.id, { decision: "approve" });
   assert.equal((await svc.revoke(owner, a.id)).status, "revoked");
   assert.equal(await status(a.id), "revoked");
   await assert.rejects(() => svc.revoke(owner, a.id), ConflictException);

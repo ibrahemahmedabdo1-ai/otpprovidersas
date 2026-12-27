@@ -23,7 +23,7 @@ async function asReader<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
 }
 const counts = () => asReader(async (c) => { const o: Record<string, number> = {}; for (const v of V) o[v] = (await c.query(`SELECT * FROM workforce_bridge_read.${v}`)).rowCount ?? 0; return o as { otp_delivery_daily: number; provider_health_latest: number; ticket_status_summary: number }; });
 async function approvedGrant(): Promise<string> {
-  const a = await svc.request(owner); await svc.recordWorkforceDecision(a.id, "approve", "ref"); await svc.decide(owner, a.id, { decision: "approve" }); return a.id;
+  const a = await svc.request(owner); await svc.recordWorkforceDecision(a.id, "approve", randomUUID()); await svc.decide(owner, a.id, { decision: "approve" }); return a.id;
 }
 
 before(async () => {
@@ -57,7 +57,7 @@ test("no approved grant -> every view returns zero rows", { skip }, async () => 
 });
 
 test("one-sided approval still returns nothing", { skip }, async () => {
-  const a = await svc.request(owner); await svc.recordWorkforceDecision(a.id, "approve", "ref");
+  const a = await svc.request(owner); await svc.recordWorkforceDecision(a.id, "approve", randomUUID());
   assert.equal((await counts()).otp_delivery_daily, 0);
   await svc.revoke(owner, a.id);
 });

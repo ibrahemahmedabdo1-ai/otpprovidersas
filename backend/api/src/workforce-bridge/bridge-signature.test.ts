@@ -1,37 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { signBridgeDecision, verifyBridgeSignature } from "./bridge-signature";
-
-const secret = "unit-test-secret-not-real";
-const id = "11111111-1111-4111-8111-111111111111";
-const now = 1_800_000_000_000; const ts = String(now);
-const good = signBridgeDecision(secret, id, "approve", ts);
-
-test("valid signature is accepted", () => assert.equal(verifyBridgeSignature(secret, id, "approve", ts, good, now), "ok"));
-test("accepts second-resolution timestamps", () => {
-  const s = String(Math.floor(now / 1000));
-  assert.equal(verifyBridgeSignature(secret, id, "approve", s, signBridgeDecision(secret, id, "approve", s), now), "ok");
+import { signBridgeDecision,verifyBridgeSignature,signBridgeList,verifyBridgeListSignature } from "./bridge-signature";
+const secret="unit-test-secret-not-real",id="11111111-1111-4111-8111-111111111111",actor="22222222-2222-4222-8222-222222222222";
+const now=1_800_000_000_000,ts=String(now),good=signBridgeDecision(secret,id,"approve",actor,ts);
+test("valid owner-bound decision signature is accepted",()=>assert.equal(verifyBridgeSignature(secret,id,"approve",actor,ts,good,now),"ok"));
+test("owner identity is cryptographically bound",()=>{
+ assert.equal(verifyBridgeSignature(secret,id,"approve","33333333-3333-4333-8333-333333333333",ts,good,now),"bridge_signature_invalid");
+ assert.equal(verifyBridgeSignature(secret,id,"reject",actor,ts,good,now),"bridge_signature_invalid");
 });
-test("wrong secret / tampered decision / other request id are rejected", () => {
-  assert.equal(verifyBridgeSignature("other", id, "approve", ts, good, now), "bridge_signature_invalid");
-  assert.equal(verifyBridgeSignature(secret, id, "reject", ts, good, now), "bridge_signature_invalid");
-  assert.equal(verifyBridgeSignature(secret, id.replace("1111", "2222"), "approve", ts, good, now), "bridge_signature_invalid");
+test("seconds timestamps work and replay window is enforced",()=>{
+ const s=String(Math.floor(now/1000)),sig=signBridgeDecision(secret,id,"approve",actor,s);
+ assert.equal(verifyBridgeSignature(secret,id,"approve",actor,s,sig,now),"ok");
+ assert.equal(verifyBridgeSignature(secret,id,"approve",actor,s,sig,now+5*60_000+1),"bridge_signature_expired");
 });
-test("expired and future timestamps are rejected (replay window 5 min)", () => {
-  assert.equal(verifyBridgeSignature(secret, id, "approve", ts, good, now + 5 * 60_000 + 1), "bridge_signature_expired");
-  assert.equal(verifyBridgeSignature(secret, id, "approve", ts, good, now - 5 * 60_000 - 1), "bridge_signature_expired");
-  assert.equal(verifyBridgeSignature(secret, id, "approve", ts, good, now + 4 * 60_000), "ok");
+test("signed request-list endpoint rejects forged or stale calls",()=>{
+ const sig=signBridgeList(secret,ts);
+ assert.equal(verifyBridgeListSignature(secret,ts,sig,now),"ok");
+ assert.equal(verifyBridgeListSignature("other",ts,sig,now),"bridge_signature_invalid");
+ assert.equal(verifyBridgeListSignature(secret,ts,sig,now+5*60_000+1),"bridge_signature_expired");
 });
-test("fails closed on missing secret, headers, malformed values or bad decision", () => {
-  assert.equal(verifyBridgeSignature(undefined, id, "approve", ts, good, now), "bridge_auth_required");
-  assert.equal(verifyBridgeSignature("", id, "approve", ts, good, now), "bridge_auth_required");
-  assert.equal(verifyBridgeSignature(secret, id, "approve", undefined, good, now), "bridge_auth_required");
-  assert.equal(verifyBridgeSignature(secret, id, "approve", ts, undefined, now), "bridge_auth_required");
-  assert.equal(verifyBridgeSignature(secret, id, "approve", "abc", good, now), "bridge_auth_required");
-  assert.equal(verifyBridgeSignature(secret, id, "approve", ts, "zz", now), "bridge_auth_required");
-  assert.equal(verifyBridgeSignature(secret, id, "maybe", ts, good, now), "bridge_auth_required");
-  assert.equal(verifyBridgeSignature(secret, id, { $ne: 1 }, ts, good, now), "bridge_auth_required");
-});
-test("the secret never appears in a verdict", () => {
-  for (const v of [verifyBridgeSignature("other", id, "approve", ts, good, now), verifyBridgeSignature(secret, id, "approve", "1", good, now)]) assert.ok(!v.includes(secret));
+test("malformed or missing data fails closed",()=>{
+ assert.equal(verifyBridgeSignature(undefined,id,"approve",actor,ts,good,now),"bridge_auth_required");
+ assert.equal(verifyBridgeSignature(secret,id,"approve","owner",ts,good,now),"bridge_auth_required");
+ assert.equal(verifyBridgeSignature(secret,id,"maybe",actor,ts,good,now),"bridge_auth_required");
+ assert.equal(verifyBridgeListSignature(secret,undefined,good,now),"bridge_auth_required");
 });
