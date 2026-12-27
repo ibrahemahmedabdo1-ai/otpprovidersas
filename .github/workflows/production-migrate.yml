@@ -1,0 +1,88 @@
+name: Production database migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Type APPLY-0025-OTP-PRODUCTION to authorize the production migration"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: otpprovider-production-database-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Apply pending database migrations to production
+    if: ${{ inputs.confirm_production == 'APPLY-0025-OTP-PRODUCTION' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Reject missing confirmation
+        if: ${{ inputs.confirm_production != 'APPLY-0025-OTP-PRODUCTION' }}
+        run: |
+          echo "::error::Confirmation text did not match. No database changes were made."
+          exit 1
+
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify expected production migration state
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL_DIRECT:-}" ]; then
+            echo "::error::GitHub Actions secret DATABASE_URL_DIRECT is missing."
+            exit 1
+          fi
+          psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -Atc "
+            SELECT CASE
+              WHEN EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0023_workforce_bridge_approvals.sql')
+               AND EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0024_workforce_bridge_read_views.sql')
+               AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0025_workforce_bridge_owner_identity.sql')
+              THEN 'EXPECTED_STATE'
+              ELSE 'UNEXPECTED_STATE'
+            END;
+          " | grep -qx 'EXPECTED_STATE'
+
+      - name: Apply migrations through the official project command
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+        run: pnpm db:migrate
+
+      - name: Verify migration 0025 was recorded
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -Atc "
+            SELECT version
+            FROM schema_migrations
+            WHERE version = '0025_workforce_bridge_owner_identity.sql';
+          " | grep -qx '0025_workforce_bridge_owner_identity.sql'
+          echo "Verified: migration 0025 is recorded in production schema_migrations."
