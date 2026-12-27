@@ -13,6 +13,7 @@ export class WorkforceBridgeCallbackController {
   }
   @Post(":id/decision") async decision(@Param("id") id:string,@Body() body:unknown,@Headers("x-bridge-timestamp") ts?:string,@Headers("x-bridge-signature") signature?:string) {
     const b=body as {decision?:unknown;actorRef?:unknown}|null;
+    if(!isExpectedBridgeOwnerRef(process.env.WORKFORCE_OWNER_USER_ID,b?.actorRef))throw new UnauthorizedException({error:"bridge_owner_identity_mismatch"});
     const verdict=verifyBridgeSignature(process.env.WORKFORCE_BRIDGE_SECRET,id,b?.decision,b?.actorRef,ts,signature);
     if(verdict!=="ok")throw new UnauthorizedException({error:verdict});
     return this.bridge.recordWorkforceDecision(id,b!.decision as "approve"|"reject",b!.actorRef as string);
