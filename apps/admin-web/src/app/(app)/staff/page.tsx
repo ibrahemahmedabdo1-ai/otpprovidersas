@@ -1,53 +1,45 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
-import { Alert, Field } from "../../../components/ui";
-import { useApp } from "../../../components/Providers";
-import { api, errorText } from "../../../lib/api";
-
-type WorkforceStaff = { id: string; name: string; role: string; department: string; status: string; autonomy_level: string; project_name: string | null; company_name: string; updated_at: string };
-
-export default function Staff() {
-  const { user, t } = useApp();
-  const isSuper = user?.role === "super_admin";
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("support_staff");
-  const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState<{ k: "ok" | "error"; t: string } | null>(null);
-  const [workforce, setWorkforce] = useState<{ configured: boolean; employees: WorkforceStaff[] } | null>(null);
-  const [workforceError, setWorkforceError] = useState("");
-  useEffect(() => { if (!isSuper) return; let live = true; void api<{ configured: boolean; employees: WorkforceStaff[] }>("GET", "/v1/admin/staff/workforce").then((r) => { if (!live) return; if (r.ok && r.data) setWorkforce(r.data); else setWorkforceError(errorText(r)); }).catch(() => { if (live) setWorkforceError("Could not load the Code Empire AI staff directory."); }); return () => { live = false; }; }, [isSuper]);
-  async function create(e: FormEvent) {
-    e.preventDefault(); setMsg(null);
-    const r = await api("POST", "/v1/admin/staff", { email: email.trim(), name: name.trim(), role, password });
-    if (r.ok) { setMsg({ k: "ok", t: `Account created for ${email.trim()}. Share the password privately. They must set up MFA at first sign-in.` }); setEmail(""); setName(""); setPassword(""); }
-    else setMsg({ k: "error", t: errorText(r) });
-  }
-  if (!isSuper) return <Alert kind="warn">Only a Super Admin can create staff accounts.</Alert>;
-  return (
-    <>
-      <div className="pagehead"><h1>{t("nav.staff")}</h1><p>Create an Admin or Support account. The new person must enrol MFA at first sign-in. Suspend them later from Users.</p></div>
-      {msg && <Alert kind={msg.k}>{msg.t}</Alert>}
-      <section className="card" style={{ marginBottom: "1rem" }}>
-        <h2>Code Empire — AI Workforce</h2>
-        <p>Virtual AI employees assigned to OTPProvider, Near Me, Loma Travel and shared services. This directory is read-only; these are not human login accounts.</p>
-        {workforceError && <Alert>{workforceError}</Alert>}
-        {workforce === null ? <p>Loading AI employee directory…</p> : !workforce.configured ? <Alert kind="warn">The workforce directory connection is not configured.</Alert> : (
-          <div className="tablewrap"><table>
-            <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Project</th><th>Status</th></tr></thead>
-            <tbody>{workforce.employees.map((employee) => (
-              <tr key={employee.id}><td>{employee.name}</td><td>{employee.role}</td><td>{employee.department}</td><td>{employee.project_name ?? "Shared"}</td><td><span className={`chip ${employee.status === "active" ? "ok" : "warn"}`}>{employee.status === "active" ? "Active" : "Configured"}</span></td></tr>
-            ))}</tbody>
-          </table></div>
-        )}
-      </section>
-      <form className="card" onSubmit={create}>
-        <Field label="Email">{(p) => <input {...p} type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />}</Field>
-        <Field label="Display name">{(p) => <input {...p} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-        <Field label="Role">{(p) => <select {...p} value={role} onChange={(e) => setRole(e.target.value)}><option value="support_staff">Support</option><option value="admin_staff">Admin</option></select>}</Field>
-        <Field label="Initial password" hint="At least 12 characters. Not stored in plain text.">{(p) => <input {...p} type="password" required minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />}</Field>
-        <button className="btn" type="submit">Create account</button>
-      </form>
-    </>
-  );
+import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {Alert,Field,Loading} from "../../../components/ui";
+import {useApp} from "../../../components/Providers";
+import {api,errorText,fmtDate} from "../../../lib/api";
+type Staff={id:string;email:string;name:string;role:string;roles:string[];status:string;permissions:string[];createdAt:string};
+type Permission={key:string;description:string;sensitive:boolean};
+const labels:Record<string,string>={admin_staff:"Admin",support_staff:"Support"};
+export default function StaffPage(){
+ const {user,t}=useApp();const owner=user?.role==="super_admin";
+ const [rows,setRows]=useState<Staff[]|null>(null),[catalog,setCatalog]=useState<Permission[]>([]),[err,setErr]=useState(""),[notice,setNotice]=useState("");
+ const [email,setEmail]=useState(""),[name,setName]=useState(""),[password,setPassword]=useState(""),[newRoles,setNewRoles]=useState<string[]>(["support_staff"]);
+ const [editing,setEditing]=useState<Staff|null>(null),[editName,setEditName]=useState(""),[editEmail,setEditEmail]=useState(""),[editRoles,setEditRoles]=useState<string[]>([]),[editPermissions,setEditPermissions]=useState<string[]>([]);
+ const load=useCallback(async()=>{const [a,b]=await Promise.all([api<Staff[]>("GET","/v1/admin/staff"),api<Permission[]>("GET","/v1/admin/staff/permissions/catalog")]);if(a.ok&&a.data)setRows(a.data);else setErr(errorText(a));if(b.ok&&b.data)setCatalog(b.data);else setErr(x=>x||errorText(b));},[]);
+ useEffect(()=>{if(owner)void load();},[owner,load]);
+ const toggle=(list:string[],key:string,set:(v:string[])=>void)=>set(list.includes(key)?list.filter(x=>x!==key):[...list,key]);
+ async function create(e:FormEvent){e.preventDefault();const r=await api("POST","/v1/admin/staff",{email:email.trim(),name:name.trim(),roles:newRoles,password});if(r.ok){setNotice("Staff account created; MFA required at first sign-in.");setEmail("");setName("");setPassword("");await load();}else setErr(errorText(r));}
+ function edit(s:Staff){setEditing(s);setEditName(s.name);setEditEmail(s.email);setEditRoles(s.roles.filter(x=>x==="admin_staff"||x==="support_staff"));setEditPermissions(s.permissions);}
+ async function saveProfile(){if(!editing)return;const r=await api("PATCH",`/v1/admin/staff/${editing.id}`,{name:editName.trim(),email:editEmail.trim()});if(r.ok){setNotice("Profile updated.");await load();}else setErr(errorText(r));}
+ async function saveRoles(){if(!editing)return;const r=await api("PUT",`/v1/admin/staff/${editing.id}/roles`,{roles:editRoles});if(r.ok){setNotice("Roles updated.");await load();}else setErr(errorText(r));}
+ async function savePermissions(){if(!editing)return;const r=await api("PUT",`/v1/admin/staff/${editing.id}/permissions`,{permissions:editPermissions});if(r.ok){setNotice("API permissions saved.");await load();}else setErr(errorText(r));}
+ async function changeStatus(s:Staff){const status=s.status==="active"?"suspended":"active";const r=await api("POST",`/v1/admin/staff/${s.id}/status`,{status});if(r.ok){setNotice(status==="suspended"?"Suspended; all sessions revoked.":"Account activated.");await load();}else setErr(errorText(r));}
+ if(!owner)return <Alert kind="warn">Only the authenticated Super Admin can manage staff access.</Alert>;
+ return <>
+  <div className="pagehead"><h1>{t("nav.staff")}</h1><p>Manage staff accounts, combined Admin + Support roles, detailed API permissions and status. Existing accounts are preserved.</p></div>
+  {err&&<Alert>{err}</Alert>}{notice&&<Alert kind="ok">{notice}</Alert>}
+  <section className="card" style={{marginBottom:"1rem"}}><h2>Create staff account</h2><form onSubmit={create}>
+   <Field label="Email">{p=><input {...p} type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/>}</Field>
+   <Field label="Display name">{p=><input {...p} required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/>}</Field>
+   <Field label="Initial password" hint="At least 12 characters. MFA required at first sign-in.">{p=><input {...p} type="password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/>}</Field>
+   <div className="field"><label>Roles (select one or both)</label><div className="row">{["admin_staff","support_staff"].map(k=><label key={k}><input type="checkbox" checked={newRoles.includes(k)} onChange={()=>toggle(newRoles,k,setNewRoles)}/> {labels[k]}</label>)}</div></div>
+   <button className="btn" type="submit" disabled={!newRoles.length}>Create account</button>
+  </form></section>
+  <section className="card"><h2>Current staff</h2><p>Accounts are never deleted here. Suspending an account revokes every active session.</p>
+   {rows===null?<Loading/>:rows.length===0?<p>No staff accounts found.</p>:<div className="tablewrap"><table><thead><tr><th>Email</th><th>Name</th><th>Roles</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody>{rows.map(s=><tr key={s.id}><td>{s.email}</td><td>{s.name}</td><td>{s.roles.map(r=>labels[r]??r).join(" + ")}</td><td><span className={`chip ${s.status==="active"?"ok":"warn"}`}>{s.status}</span></td><td>{fmtDate(s.createdAt)}</td><td>{s.role!=="super_admin"&&s.id!==user?.id&&s.status!=="closed"?<><button className="btn small" onClick={()=>edit(s)}>Edit access</button>{" "}<button className="btn small ghost" onClick={()=>void changeStatus(s)}>{s.status==="active"?"Suspend":"Activate"}</button></>:<span className="muted">Protected</span>}</td></tr>)}</tbody></table></div>}
+  </section>
+  {editing&&<section className="card" style={{marginTop:"1rem"}}><div className="row"><h2>Edit {editing.email}</h2><button className="btn ghost small" onClick={()=>setEditing(null)}>Close</button></div>
+   <h3>Profile</h3><Field label="Name">{p=><input {...p} value={editName} onChange={e=>setEditName(e.target.value)}/>}</Field><Field label="Email">{p=><input {...p} type="email" value={editEmail} onChange={e=>setEditEmail(e.target.value)}/>}</Field><button className="btn" onClick={()=>void saveProfile()}>Save profile</button>
+   <h3>Roles</h3>{["admin_staff","support_staff"].map(k=><label key={k} style={{display:"block",margin:".4rem 0"}}><input type="checkbox" checked={editRoles.includes(k)} onChange={()=>toggle(editRoles,k,setEditRoles)}/> {labels[k]}</label>)}<button className="btn" disabled={!editRoles.length} onClick={()=>void saveRoles()}>Save roles</button>
+   <h3>Detailed permissions</h3><p>These permissions are checked by the API on every protected request. Sensitive permissions are marked.</p>
+   <div className="grid">{catalog.map(p=><label key={p.key} style={{display:"block",padding:".5rem",border:"1px solid var(--border, #ddd)",borderRadius:".5rem"}}><input type="checkbox" checked={editPermissions.includes(p.key)} onChange={()=>toggle(editPermissions,p.key,setEditPermissions)}/> <strong>{p.key}</strong>{p.sensitive?<span className="chip warn"> Sensitive</span>:null}<div className="muted">{p.description}</div></label>)}</div>
+   <button className="btn" style={{marginTop:"1rem"}} onClick={()=>void savePermissions()}>Save permissions</button>
+  </section>}
+ </>;
 }

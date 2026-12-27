@@ -17,7 +17,7 @@ export function Shell({ nav, children }: { nav: [string, string][]; children: Re
   }, [user, router]);
 
   if (user === undefined || user === null || user.mfaPending) return <div className="center"><Loading /></div>;
-  if (!APP.roles.includes(user.role)) {
+  if (!APP.roles.includes(user.role) && !(user.roles ?? []).some((r) => APP.roles.includes(r))) {
     return (
       <div className="center"><div className="card narrow">
         <h1>Wrong console</h1>

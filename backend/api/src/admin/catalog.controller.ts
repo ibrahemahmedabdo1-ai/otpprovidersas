@@ -27,7 +27,6 @@ export class CatalogController {
   @Get("organizations") orgs(@Req() r: AuthedRequest) { return this.s.orgs(r.auth!); }
   @Get("customers") customers(@Query("status") st: string | undefined, @Query("q") q: string | undefined, @Req() r: AuthedRequest) { return this.s.customers(r.auth!, st, q); }
   @Get("customers/:id") customer(@Param("id") id: string, @Req() r: AuthedRequest) { return this.s.customerDetail(r.auth!, id); }
-  @Post("staff") @HttpCode(201) createStaff(@Body() b: unknown, @Req() r: AuthedRequest) { return this.s.createStaff(r.auth!, b, r.ip ?? null); }
   @Post("organizations/:id/verification") @HttpCode(200) setVerification(@Param("id") id: string, @Body() b: unknown, @Req() r: AuthedRequest) { return this.s.setVerification(r.auth!, id, b, r.ip ?? null); }
   @Post("organizations/:id/update") @HttpCode(200) updateOrg(@Param("id") id: string, @Body() b: unknown, @Req() r: AuthedRequest) { return this.s.updateOrg(r.auth!, id, b, r.ip ?? null); }
   @Post("users/:id/status") @HttpCode(200) userStatus(@Param("id") id: string, @Body() b: unknown, @Req() r: AuthedRequest) { return this.s.setUserStatus(r.auth!, id, b, r.ip ?? null); }

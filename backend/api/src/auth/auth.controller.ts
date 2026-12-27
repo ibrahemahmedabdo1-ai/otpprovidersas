@@ -89,7 +89,7 @@ export class AuthController {
   @Get("me") @AllowPendingMfa() @UseGuards(AuthGuard)
   me(@Req() req: AuthedRequest) {
     const a = req.auth!;
-    return { id: a.userId, email: a.email, name: a.displayName, role: a.role, organizationId: a.organizationId, mfaVerified: a.mfaVerified, mfaPending: a.mfaPending };
+    return { id: a.userId, email: a.email, name: a.displayName, role: a.role, roles: a.roles ?? [a.role], organizationId: a.organizationId, mfaVerified: a.mfaVerified, mfaPending: a.mfaPending };
   }
 
   @Get("sessions") @UseGuards(AuthGuard)

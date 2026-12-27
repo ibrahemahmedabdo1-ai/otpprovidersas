@@ -20,7 +20,7 @@ export const STAFF_SESSION_HOURS = 12;
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
 
-export interface AuthContext { userId: string; sessionId: string; email: string; displayName: string; role: string; organizationId: string | null; mfaVerified: boolean; mfaPending: boolean }
+export interface AuthContext { userId: string; sessionId: string; email: string; displayName: string; role: string; roles?: string[]; permissions?: string[]; organizationId: string | null; mfaVerified: boolean; mfaPending: boolean }
 
 function cleanIp(ip: string | undefined): string | null {
   const v = (ip ?? "").replace(/^::ffff:/, "");
@@ -123,7 +123,7 @@ export class AuthService {
   /** Single sign-in: a fully authenticated session (MFA done where required) gets a 30 s one-time code for one panel. */
   async ssoStart(ctx: AuthContext, body: unknown, ip: string | undefined): Promise<{ code: string }> {
     const target = (body as { target?: unknown } | null)?.target;
-    if (!canOpenPanel(ctx.role, target)) throw new ForbiddenException({ error: "forbidden" });
+    if (!canOpenPanel(ctx.role, target, ctx.roles)) throw new ForbiddenException({ error: "forbidden" });
     const tok = newToken();
     await this.db.tx(async (c) => {
       await c.query("DELETE FROM sso_handoffs WHERE expires_at < now() - interval '1 hour'");
@@ -134,7 +134,7 @@ export class AuthService {
   }
 
   /** Called by the panel itself (same-origin proxy), so the session cookie is set on the panel's own origin. */
-  async ssoRedeem(body: unknown, ip: string | undefined, userAgent: string | undefined): Promise<{ token: string; expires: Date; user: { id: string; email: string; name: string; role: string } }> {
+  async ssoRedeem(body: unknown, ip: string | undefined, userAgent: string | undefined): Promise<{ token: string; expires: Date; user: { id: string; email: string; name: string; role: string; roles: string[] } }> {
     const code = (body as { code?: unknown } | null)?.code;
     if (!isTokenShape(code)) throw new BadRequestException({ error: "invalid_or_expired_code" });
     const tok = newToken();
@@ -143,14 +143,14 @@ export class AuthService {
       const h = await c.query("UPDATE sso_handoffs SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id, target", [sha256(code)]);
       const row = h.rows[0];
       if (!row) throw new BadRequestException({ error: "invalid_or_expired_code" });
-      const u = await c.query("SELECT id, email, display_name, role FROM users WHERE id = $1 AND status = 'active'", [row.user_id]);
+      const u = await c.query("SELECT id, email, display_name, role, ARRAY(SELECT r.key FROM staff_assignments sa JOIN roles r ON r.id = sa.role_id WHERE sa.user_id = users.id) AS roles FROM users WHERE id = $1 AND status = 'active'", [row.user_id]);
       const user = u.rows[0];
-      if (!user || !canOpenPanel(user.role as string, row.target)) throw new BadRequestException({ error: "invalid_or_expired_code" });
+      if (!user || !canOpenPanel(user.role as string, row.target, (user.roles as string[] | undefined) ?? [])) throw new BadRequestException({ error: "invalid_or_expired_code" });
       const hours = user.role === "customer" ? SESSION_DAYS * 24 : STAFF_SESSION_HOURS;
       const expires = new Date(Date.now() + hours * 3_600_000);
       await c.query("INSERT INTO sessions(user_id, token_hash, ip, user_agent, mfa_verified, expires_at) VALUES ($1,$2,$3,$4,true,$5)", [user.id, tok.hash, addr, userAgent?.slice(0, 300) ?? null, expires]);
       await this.audit(c, "auth.sso_redeemed", user.id as string, addr, { target: row.target });
-      return { token: tok.token, expires, user: { id: user.id as string, email: user.email as string, name: user.display_name as string, role: user.role as string } };
+      return { token: tok.token, expires, user: { id: user.id as string, email: user.email as string, name: user.display_name as string, role: user.role as string, roles: (user.roles as string[] | undefined) ?? [user.role as string] } };
     });
   }
 
@@ -238,8 +238,14 @@ export class AuthService {
        WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`, [sha256(token)]);
     const row = r.rows[0];
     if (!row) return null;
+    let roles: string[] = [row.role]; let permissions: string[] | undefined;
+    try {
+      const access = await this.db.pool.query(`WITH assigned AS (SELECT r.key AS role_key FROM staff_assignments sa JOIN roles r ON r.id=sa.role_id WHERE sa.user_id=$1::uuid), effective_roles AS (SELECT role_key FROM assigned UNION SELECT $2::text WHERE $2::text IN ('super_admin','admin_staff','support_staff') AND NOT EXISTS (SELECT 1 FROM assigned)), base_permissions AS (SELECT DISTINCT rp.permission_key FROM effective_roles er JOIN roles r ON r.key=er.role_key JOIN role_permissions rp ON rp.role_id=r.id), effective_permissions AS (SELECT permission_key FROM base_permissions UNION SELECT permission_key FROM staff_permission_overrides WHERE user_id=$1::uuid AND effect='grant' EXCEPT SELECT permission_key FROM staff_permission_overrides WHERE user_id=$1::uuid AND effect='revoke') SELECT ARRAY(SELECT role_key FROM effective_roles ORDER BY role_key) AS roles, ARRAY(SELECT permission_key FROM effective_permissions ORDER BY permission_key) AS permissions`, [row.user_id, row.role]);
+      roles = (access.rows[0]?.roles as string[] | undefined) ?? roles;
+      permissions = (access.rows[0]?.permissions as string[] | undefined) ?? [];
+    } catch { /* Legacy role checks remain available until additive migration 0026 is applied. */ }
     await this.db.pool.query("UPDATE sessions SET last_seen_at = now() WHERE id = $1 AND last_seen_at < now() - interval '1 minute'", [row.session_id]);
-    return { userId: row.user_id, sessionId: row.session_id, email: row.email, displayName: row.display_name, role: row.role, organizationId: row.organization_id ?? null, mfaVerified: row.mfa_verified, mfaPending: row.mfa_required && !row.mfa_verified };
+    return { userId: row.user_id, sessionId: row.session_id, email: row.email, displayName: row.display_name, role: row.role, roles, permissions, organizationId: row.organization_id ?? null, mfaVerified: row.mfa_verified, mfaPending: row.mfa_required && !row.mfa_verified };
   }
 
   async logout(ctx: AuthContext, ip: string | undefined) {

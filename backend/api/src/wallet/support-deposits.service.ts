@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { DbService } from "../db.service";
 import type { AuthContext } from "../auth/auth.service";
+import { hasRole } from "../auth/panels";
 import { writeAudit } from "../common/audit";
 import { cleanIp } from "../common/ip";
 import { microToUsd } from "./money";
@@ -11,7 +12,7 @@ export class SupportDepositsService {
   constructor(private readonly db: DbService) {}
 
   async list(ctx: AuthContext) {
-    if (!["support_staff", "admin_staff", "super_admin"].includes(ctx.role)) throw new ForbiddenException({ error: "forbidden" });
+    if (!(hasRole(ctx.role, ctx.roles, "support_staff") || hasRole(ctx.role, ctx.roles, "admin_staff") || hasRole(ctx.role, ctx.roles, "super_admin"))) throw new ForbiddenException({ error: "forbidden" });
     const r = await this.db.pool.query(`SELECT d.id, d.amount_micro_usd, d.status, d.support_evidence_note, d.created_at, d.ticket_id, d.method_note AS note, o.name AS organization, u.email AS customer_email
       FROM deposits d JOIN wallets w ON w.id = d.wallet_id JOIN organizations o ON o.id = w.organization_id
       JOIN users u ON u.id = o.owner_user_id
@@ -20,7 +21,7 @@ export class SupportDepositsService {
           SELECT 1 FROM tickets t WHERE t.id = d.ticket_id
             AND (t.assignee_id IS NULL OR t.assignee_id = $2::uuid)
         ))
-      ORDER BY d.created_at ASC LIMIT 100`, [ctx.role === "support_staff", ctx.userId]);
+      ORDER BY d.created_at ASC LIMIT 100`, [(hasRole(ctx.role, ctx.roles, "support_staff") && !hasRole(ctx.role, ctx.roles, "admin_staff") && !hasRole(ctx.role, ctx.roles, "super_admin")), ctx.userId]);
     return r.rows.map((x) => ({
       id: x.id as string, amountUsd: microToUsd(BigInt(x.amount_micro_usd)), status: x.status as string,
       evidenceNote: x.support_evidence_note as string | null, ticketId: x.ticket_id as string | null,
@@ -29,7 +30,7 @@ export class SupportDepositsService {
   }
 
   async submit(ctx: AuthContext, id: string, body: unknown, ip?: string) {
-    if (ctx.role !== "support_staff") throw new ForbiddenException({ error: "forbidden" });
+    if (!hasRole(ctx.role, ctx.roles, "support_staff")) throw new ForbiddenException({ error: "forbidden" });
     const note = (body as { evidenceNote?: unknown } | null)?.evidenceNote;
     if (typeof note !== "string" || note.trim().length < 5 || note.trim().length > 500)
       throw new BadRequestException({ error: "validation_failed", fields: { evidenceNote: "5-500 characters required" } });
