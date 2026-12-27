@@ -5,7 +5,7 @@
  *
  *   pnpm seed-demo
  *
- * Refuses to run when NODE_ENV=production. Staff accounts still enroll MFA at first sign-in.
+ * Refuses to run when NODE_ENV=production.
  * Suspend or delete these accounts before real users arrive.
  */
 import { randomBytes } from "node:crypto";

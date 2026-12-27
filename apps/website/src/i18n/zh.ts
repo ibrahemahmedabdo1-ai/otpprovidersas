@@ -8,7 +8,7 @@ const zh: Dict = {
     products: { title: "邮件 OTP 与 WhatsApp OTP 产品 | OTPProvider", description: "通过已验证发送域名的邮件 OTP，以及二维码关联设备模式的 WhatsApp OTP，并明确说明限制与风险。" },
     developers: { title: "OTP API 快速入门：发送并验证验证码 | OTPProvider", description: "创建测试密钥，用 POST /v1/otp/send 发送验证码，用 POST /v1/otp/verify 验证，并安全使用 Idempotency-Key。" },
     pricing: { title: "价格与计费模式 | OTPProvider", description: "美元预付钱包，仅在确认送达后计费，充值由管理员人工核实。费率配置完成后公布。" },
-    security: { title: "安全措施 | OTPProvider", description: "Argon2id 密码哈希、API 密钥哈希存储、仅追加账本、员工强制多因素认证、暴力破解锁定以及管理员操作审计。" },
+    security: { title: "安全措施 | OTPProvider", description: "Argon2id 密码哈希、API 密钥哈希存储、仅追加账本、暴力破解锁定以及管理员操作审计。" },
     legalTerms: { title: "服务条款（模板） | OTPProvider", description: "OTPProvider 服务条款模板。此占位文本在使用前需由合格律师审核，请勿直接作为正式条款发布。" },
     legalPrivacy: { title: "隐私政策（模板） | OTPProvider", description: "OTPProvider 隐私政策模板。此占位文本在使用前需由合格律师审核，请勿直接作为正式政策发布。" },
   },
@@ -49,7 +49,7 @@ const zh: Dict = {
   },
   security: {
     h1: "安全措施", intro: "以下措施目前已在产品中实现。",
-    points: ["密码使用 Argon2id 哈希", "API 密钥仅以哈希存储，并且只显示一次", "钱包账本仅可追加，不能修改或删除", "员工账号必须使用多因素认证", "客服人员无法批准充值、修改余额或查看机密", "敏感操作会写入审计日志"],
+    points: ["密码使用 Argon2id 哈希", "API 密钥仅以哈希存储，并且只显示一次", "钱包账本仅可追加，不能修改或删除", "客服人员无法批准充值、修改余额或查看机密", "敏感操作会写入审计日志"],
     note: "我们不声称拥有任何认证或渗透测试结果。计划在正式上线前进行独立审查。",
   },
   legal: {

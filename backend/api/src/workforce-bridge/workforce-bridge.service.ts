@@ -8,7 +8,7 @@ import { cleanIp } from "../common/ip";
 @Injectable()
 export class WorkforceBridgeService {
   constructor(private readonly db:DbService){}
-  private owner(ctx:AuthContext){if(ctx.role!=="super_admin"||!ctx.mfaVerified||ctx.mfaPending)throw new ForbiddenException({error:"super_admin_mfa_required"});}
+  private owner(ctx:AuthContext){if(ctx.role!=="super_admin"||ctx.mfaPending)throw new ForbiddenException({error:"super_admin_required"});}
   async list(ctx:AuthContext){
     this.owner(ctx);
     const r=await this.db.pool.query("SELECT id,scope,policy_version,otp_owner_status,workforce_owner_status,workforce_decision_ref,CASE WHEN status IN ('pending','approved') AND expires_at<=now() THEN 'expired' ELSE status END AS status,expires_at,created_at,otp_decided_at,workforce_decided_at,revoked_at FROM workforce_bridge_requests ORDER BY created_at DESC LIMIT 30");

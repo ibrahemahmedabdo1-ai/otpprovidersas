@@ -213,12 +213,12 @@ export class AuthService {
     if (u.status !== "active") throw new ForbiddenException({ error: "account_disabled" });
     const f = await this.db.pool.query("SELECT EXISTS (SELECT 1 FROM mfa_factors WHERE user_id = $1::uuid AND type = 'totp' AND confirmed_at IS NOT NULL) AS enrolled", [u.id]);
     const enrolled: boolean = f.rows[0].enrolled;
-    // Staff always need MFA; a customer who turned it on needs it too. Until it is completed the session is "pending"
-    // and the guard only lets it reach the MFA endpoints.
-    const mfaRequired = u.role !== "customer" || enrolled;
+    // Staff accounts sign in with the password only. A customer who turned MFA on still needs it: until it is completed
+    // the session is "pending" and the guard only lets it reach the MFA endpoints.
+    const mfaRequired = u.role === "customer" && enrolled;
 
     const tok = newToken();
-    const expires = new Date(Date.now() + (mfaRequired ? MFA_PENDING_MINUTES * 60_000 : SESSION_DAYS * 86_400_000));
+    const expires = new Date(Date.now() + (mfaRequired ? MFA_PENDING_MINUTES * 60_000 : u.role === "customer" ? SESSION_DAYS * 86_400_000 : STAFF_SESSION_HOURS * 3_600_000));
     await this.db.tx(async (c) => {
       await c.query("UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = $1", [u.id]);
       await c.query("INSERT INTO sessions(user_id, token_hash, ip, user_agent, expires_at) VALUES ($1,$2,$3,$4,$5)", [u.id, tok.hash, addr, userAgent?.slice(0, 300) ?? null, expires]);
@@ -232,7 +232,7 @@ export class AuthService {
   async authenticate(token: string): Promise<AuthContext | null> {
     if (!isTokenShape(token)) return null;
     const r = await this.db.pool.query(
-      `SELECT s.id AS session_id, s.mfa_verified, (u.role <> 'customer' OR EXISTS (SELECT 1 FROM mfa_factors f WHERE f.user_id = u.id AND f.type = 'totp' AND f.confirmed_at IS NOT NULL)) AS mfa_required, u.id AS user_id, u.email, u.display_name, u.role,
+      `SELECT s.id AS session_id, s.mfa_verified, (u.role = 'customer' AND EXISTS (SELECT 1 FROM mfa_factors f WHERE f.user_id = u.id AND f.type = 'totp' AND f.confirmed_at IS NOT NULL)) AS mfa_required, u.id AS user_id, u.email, u.display_name, u.role,
               (SELECT organization_id FROM memberships m WHERE m.user_id = u.id ORDER BY m.created_at LIMIT 1) AS organization_id
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`, [sha256(token)]);

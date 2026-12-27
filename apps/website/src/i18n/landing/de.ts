@@ -10,7 +10,7 @@ const de: Landing = {
   },
   strip: {
     title: "Alles, was ein OTP-Ablauf braucht",
-    items: ["E-Mail-OTP", "WhatsApp-OTP", "REST-API", "Signierte Webhooks", "Idempotenz-Schlüssel", "Prepaid-Guthaben", "Audit-Log", "MFA für Mitarbeitende"],
+    items: ["E-Mail-OTP", "WhatsApp-OTP", "REST-API", "Signierte Webhooks", "Idempotenz-Schlüssel", "Prepaid-Guthaben", "Audit-Log"],
   },
   why: {
     title: "Warum OTPProvider?",
@@ -49,7 +49,7 @@ const de: Landing = {
     services: "Leistungen", servicesList: "E-Mail-OTP, WhatsApp-OTP, REST-API, Webhooks",
     address: "Adresse", language: "Sprache", rights: "Alle Rechte vorbehalten.",
     status: "Der echte Versand wird pro Konto nach einer Prüfung freigeschaltet.",
-    badges: ["Argon2id-Hashing", "Nur anfügbares Hauptbuch", "MFA für Mitarbeitende", "Audit-Log"],
+    badges: ["Argon2id-Hashing", "Nur anfügbares Hauptbuch", "Audit-Log"],
     templateNote: "Die rechtlichen Seiten sind Vorlagen und müssen vor der Nutzung von qualifizierten Juristen geprüft werden.",
   },
   faqTitle: "Klare Antworten",

@@ -356,13 +356,13 @@ class _StaffTabState extends State<StaffTab> {
     if (!mounted) return;
     setState(() {
       busy = false;
-      if (r.ok) { ok = 'Account created for ${email.text.trim()}. Share the password privately. They must set up MFA at first sign-in.'; email.clear(); name.clear(); password.clear(); } else { err = errorText(r); }
+      if (r.ok) { ok = 'Account created for ${email.text.trim()}. Share the password privately.'; email.clear(); name.clear(); password.clear(); } else { err = errorText(r); }
     });
   }
 
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('Create an Admin or Support account. The new person must enrol MFA at first sign-in.'),
+    const Text('Create an Admin or Support account.'),
     if (err.isNotEmpty) Banner2(err),
     if (ok.isNotEmpty) Banner2(ok, ok: true),
     const SizedBox(height: 8),

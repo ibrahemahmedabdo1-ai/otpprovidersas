@@ -27,7 +27,7 @@ export default function StaffPage(){
   <section className="card" style={{marginBottom:"1rem"}}><h2>Create staff account</h2><form onSubmit={create}>
    <Field label="Email">{p=><input {...p} type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/>}</Field>
    <Field label="Display name">{p=><input {...p} required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/>}</Field>
-   <Field label="Initial password" hint="At least 12 characters. MFA required at first sign-in.">{p=><input {...p} type="password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/>}</Field>
+   <Field label="Initial password" hint="At least 12 characters.">{p=><input {...p} type="password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/>}</Field>
    <div className="field"><label>Roles (select one or both)</label><div className="row">{["admin_staff","support_staff"].map(k=><label key={k}><input type="checkbox" checked={newRoles.includes(k)} onChange={()=>toggle(newRoles,k,setNewRoles)}/> {labels[k]}</label>)}</div></div>
    <button className="btn" type="submit" disabled={!newRoles.length}>Create account</button>
   </form></section>

@@ -9,7 +9,7 @@ const bad = (fields: Record<string,string>): never => { throw new BadRequestExce
 @Injectable()
 export class StaffManagementService {
   constructor(private readonly db: DbService) {}
-  private owner(c: AuthContext) { if(c.role!=="super_admin" || !c.mfaVerified || c.mfaPending) throw new ForbiddenException({error:"forbidden"}); }
+  private owner(c: AuthContext) { if(c.role!=="super_admin" || c.mfaPending) throw new ForbiddenException({error:"forbidden"}); }
   private id(v:string) { if(!isUuid(v)) throw new NotFoundException({error:"not_found"}); return v; }
   private async target(c:AuthContext,id:string) {
     const r=await this.db.pool.query("SELECT role,email::text AS email,status FROM users WHERE id=$1::uuid AND role IN ('admin_staff','support_staff','super_admin')",[id]);

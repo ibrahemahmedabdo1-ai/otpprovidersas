@@ -78,7 +78,6 @@ async function main() {
       await result.query("COMMIT");
       console.log(`Password reset completed for ${locked.rows.length} verified accounts. Revoked sessions: ${revokedSessions}. Audit events: ${locked.rows.length}.`);
       console.log("No password or password hash was printed.");
-      console.log("Staff accounts must complete TOTP MFA setup after signing in.");
     } catch (error) {
       await result.query("ROLLBACK").catch(() => undefined);
       throw error;

@@ -5,7 +5,7 @@ import { AuthService, type AuthContext } from "./auth.service";
 
 export const SESSION_COOKIE = "otp_session";
 const ALLOW_PENDING_MFA = "allowPendingMfa";
-/** Marks the few routes a password-only (MFA pending) session may reach: MFA setup/verify, whoami, logout. */
+/** Marks the few routes a password-only (customer with MFA pending) session may reach: MFA setup/verify, whoami, logout. */
 export const AllowPendingMfa = () => SetMetadata(ALLOW_PENDING_MFA, true);
 export interface AuthedRequest extends Request { auth?: AuthContext }
 
