@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, Param, Post, Req, UseGuards, UnauthorizedException } from "@nestjs/common";
-import { verifyBridgeListSignature, verifyBridgeSignature } from "./bridge-signature";
+import { isExpectedBridgeOwnerRef, verifyBridgeListSignature, verifyBridgeSignature } from "./bridge-signature";
 import { AuthGuard, type AuthedRequest } from "../auth/auth.guard";
 import { WorkforceBridgeService } from "./workforce-bridge.service";
 
