@@ -44,6 +44,7 @@ const en = {
     max_resends: "The maximum number of resends was reached for this request.",
     daily_limit_reached: "The daily limit for this project was reached.",
     recipient_rate_limited: "Too many codes were sent to this recipient recently. Try again later.",
+    recipient_daily_limit: "This recipient reached the daily code limit. Try again later.",
     idempotency_conflict: "This idempotency key was already used with a different request.",
     wallet_not_found: "No wallet was found for this account.",
     emailInvalid: "Enter a valid email address.",
