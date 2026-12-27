@@ -1756,6 +1756,16 @@ paths:
         "403": {description: Super Admin MFA required}
         "404": {description: Request not found}
         "409": {description: Request already decided, expired or revoked}
+  /v1/internal/workforce-bridge/requests:
+    get:
+      tags: ["Workforce bridge"]
+      summary: "List pending bridge requests for the signed Workforce service"
+      parameters:
+        - {name: X-Bridge-Timestamp, in: header, required: true, schema: {type: string}}
+        - {name: X-Bridge-Signature, in: header, required: true, schema: {type: string}}
+      responses:
+        "200": {description: Pending aggregate-only requests; no credentials returned}
+        "401": {description: Invalid or expired service signature}
   /v1/internal/workforce-bridge/{id}/decision:
     post:
       tags: ["Workforce bridge"]
@@ -1770,9 +1780,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [decision]
+              required: [decision, actorRef]
               properties:
                 decision: {type: string, enum: [approve, reject]}
+                actorRef: {type: string, format: uuid, description: "Server-resolved AI Workforce owner UUID; included in the HMAC signature"}
       responses:
-        "200": {description: Workforce owner decision recorded}
+        "200": {description: Workforce owner decision and owner reference recorded in append-only audit}
         "401": {description: Invalid or expired signature}
