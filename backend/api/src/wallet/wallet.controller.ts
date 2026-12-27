@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard, type AuthedRequest } from "../auth/auth.guard";
+const supportActor = (req: AuthedRequest) => ({ ...req.auth!, role: "support_staff", roles: ["support_staff"] });
 import { ApiKeyGuard, type ApiRequest } from "../otp/api-key.guard";
 import { WalletService } from "./wallet.service";
 import { SupportDepositsService } from "./support-deposits.service";
@@ -30,6 +31,6 @@ export class DeveloperController {
 @UseGuards(AuthGuard)
 export class SupportDepositsController {
   constructor(private readonly svc: SupportDepositsService) {}
-  @Get() list(@Req() req: AuthedRequest) { return this.svc.list(req.auth!); }
-  @Post(":id/submit") @HttpCode(200) submit(@Param("id") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.svc.submit(req.auth!, id, body, req.ip); }
+  @Get() list(@Req() req: AuthedRequest) { return this.svc.list(supportActor(req)); }
+  @Post(":id/submit") @HttpCode(200) submit(@Param("id") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.svc.submit(supportActor(req), id, body, req.ip); }
 }

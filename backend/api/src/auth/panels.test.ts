@@ -18,3 +18,10 @@ test("customers can never open staff panels, and unknown input is refused", () =
   assert.equal(canOpenPanel("super_admin", undefined), false);
   assert.equal(canOpenPanel("super_admin", "billing"), false);
 });
+
+test("a staff member assigned both roles can open both staff panels", () => {
+  assert.deepEqual(panelsFor("admin_staff", ["admin_staff", "support_staff"]), ["admin", "support"]);
+  assert.equal(canOpenPanel("admin_staff", "admin", ["admin_staff", "support_staff"]), true);
+  assert.equal(canOpenPanel("admin_staff", "support", ["admin_staff", "support_staff"]), true);
+  assert.equal(canOpenPanel("admin_staff", "console", ["admin_staff", "support_staff"]), false);
+});

@@ -1210,11 +1210,87 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, properties: {email: {type: string}, name: {type: string}, role: {type: string, enum: [admin_staff, support_staff]}, password: {type: string}}, required: [email, name, role, password]}
+            schema: {type: object, properties: {email: {type: string}, name: {type: string}, role: {type: string, enum: [admin_staff, support_staff]}, roles: {type: array, items: {type: string, enum: [admin_staff, support_staff]}, minItems: 1, uniqueItems: true}, password: {type: string}}, required: [email, name, password]}
       responses:
         "201": {description: Created}
         "403": {description: Super Admin only}
         "409": {description: Email already registered}
+  /v1/admin/staff:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List staff accounts, roles and permissions"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Staff directory}
+        "403": {description: Super Admin only}
+  /v1/admin/staff/permissions/catalog:
+    get:
+      tags: ["Staff: admin"]
+      summary: "List available staff permissions"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: Permission catalog}
+        "403": {description: Super Admin only}
+  /v1/admin/staff/{id}:
+    patch:
+      tags: ["Staff: admin"]
+      summary: "Update staff display name or email"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {name: {type: string}, email: {type: string}}}
+      responses:
+        "200": {description: Updated}
+        "403": {description: Protected account}
+  /v1/admin/staff/{id}/status:
+    post:
+      tags: ["Staff: admin"]
+      summary: "Activate or suspend staff and revoke sessions on suspension"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [status], properties: {status: {type: string, enum: [active, suspended]}}}
+      responses:
+        "200": {description: Status changed}
+        "403": {description: Protected account}
+  /v1/admin/staff/{id}/roles:
+    put:
+      tags: ["Staff: admin"]
+      summary: "Assign Admin, Support or both roles"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [roles], properties: {roles: {type: array, items: {type: string, enum: [admin_staff, support_staff]}, minItems: 1, uniqueItems: true}}}
+      responses:
+        "200": {description: Roles updated}
+        "403": {description: Protected account}
+  /v1/admin/staff/{id}/permissions:
+    put:
+      tags: ["Staff: admin"]
+      summary: "Set effective permissions with audited overrides"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [permissions], properties: {permissions: {type: array, items: {type: string}, uniqueItems: true}}}
+      responses:
+        "200": {description: Permissions updated}
+        "403": {description: Protected account}
   /v1/admin/organizations/{id}/verification:
     post:
       tags: ["Staff: admin"]

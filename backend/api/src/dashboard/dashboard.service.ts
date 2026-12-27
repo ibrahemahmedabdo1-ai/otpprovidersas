@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable } from "@nestjs/common";
 import type { AuthContext } from "../auth/auth.service";
+import { hasRole } from "../auth/panels";
 import { DbService } from "../db.service";
 import { microToUsd } from "../wallet/money";
 
@@ -7,7 +8,7 @@ import { microToUsd } from "../wallet/money";
 export class DashboardService {
   constructor(private readonly db: DbService) {}
   private staff(ctx: AuthContext) {
-    if (!["support_staff", "admin_staff", "super_admin"].includes(ctx.role)) throw new ForbiddenException({ error: "forbidden" });
+    if (!hasRole(ctx.role, ctx.roles, "support_staff") || hasRole(ctx.role, ctx.roles, "admin_staff") || hasRole(ctx.role, ctx.roles, "super_admin")) throw new ForbiddenException({ error: "forbidden" });
   }
   async support(ctx: AuthContext) {
     this.staff(ctx);
@@ -19,7 +20,7 @@ export class DashboardService {
   }
   async admin(ctx: AuthContext) {
     this.staff(ctx);
-    if (ctx.role === "support_staff") throw new ForbiddenException({ error: "forbidden" });
+    if ((hasRole(ctx.role, ctx.roles, "support_staff") && !hasRole(ctx.role, ctx.roles, "admin_staff") && !hasRole(ctx.role, ctx.roles, "super_admin"))) throw new ForbiddenException({ error: "forbidden" });
     const [users, otp, wallet, tickets, deposits, providers, recent] = await Promise.all([
       this.db.pool.query("SELECT count(*) FILTER (WHERE role='customer')::int AS customers, count(*) FILTER (WHERE role='customer' AND status='active')::int AS active_customers FROM users"),
       this.db.pool.query("SELECT count(*)::int AS total, count(*) FILTER (WHERE status IN ('sent','verified'))::int AS successful, count(*) FILTER (WHERE status='failed')::int AS failed, count(*) FILTER (WHERE channel='email')::int AS email, count(*) FILTER (WHERE channel='whatsapp')::int AS whatsapp FROM otp_requests WHERE created_at >= now() - interval '30 days' AND mode='live'"),

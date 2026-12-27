@@ -43,7 +43,7 @@ export function errorText(r: ApiResult<unknown>): string {
   if (typeof d.retryAfterSec === "number") m += ` Try again in ${d.retryAfterSec} s.`;
   return m;
 }
-export type Me = { id: string; email: string; name: string; role: string; mfaVerified: boolean; mfaPending: boolean };
+export type Me = { id: string; email: string; name: string; role: string; roles?: string[]; mfaVerified: boolean; mfaPending: boolean };
 export const fmtDate = (iso: string | null | undefined): string => {
   if (!iso) return "";
   const d = new Date(iso);
