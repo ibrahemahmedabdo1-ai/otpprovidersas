@@ -45,6 +45,7 @@ const zh: Dict = {
     max_resends: "此请求已达到重发次数上限。",
     daily_limit_reached: "已达到此项目的每日上限。",
     recipient_rate_limited: "最近向该收件人发送的验证码过多。请稍后再试。",
+    recipient_daily_limit: "该收件人已达到每日验证码上限。请稍后再试。",
     idempotency_conflict: "此幂等键已用于另一个不同的请求。",
     wallet_not_found: "未找到此账户的钱包。",
     emailInvalid: "请输入有效的邮箱地址。",

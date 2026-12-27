@@ -45,6 +45,7 @@ const es: Dict = {
     max_resends: "Se alcanzó el máximo de reenvíos para esta solicitud.",
     daily_limit_reached: "Se alcanzó el límite diario de este proyecto.",
     recipient_rate_limited: "Se enviaron demasiados códigos a este destinatario hace poco. Inténtalo más tarde.",
+    recipient_daily_limit: "Este destinatario alcanzó el límite diario de códigos. Inténtalo más tarde.",
     idempotency_conflict: "Esta clave de idempotencia ya se usó con una solicitud distinta.",
     wallet_not_found: "No se encontró un monedero para esta cuenta.",
     emailInvalid: "Introduce un correo válido.",

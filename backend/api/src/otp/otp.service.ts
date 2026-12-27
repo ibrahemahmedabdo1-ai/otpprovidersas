@@ -11,11 +11,11 @@ import { sha256 } from "../auth/tokens";
 import { isUuid, parseLocale } from "../auth/validators";
 import type { ApiKeyContext } from "./api-key.guard";
 import { decideResend, decideVerify } from "./otp-rules";
+import { enforceSendLimits } from "./send-limits";
 import { LiveOtpDeliveryService } from "./live-otp-delivery.service";
 import { isOtpCode, maskRecipient, parseIdempotencyKey, parseRecipient, type Channel } from "./recipient";
 
 const SANDBOX_NOTE = "Sandbox mode: no message was sent and no balance was charged.";
-const RECIPIENT_WINDOW_LIMIT = 5;          // sends per recipient per 10 minutes
 
 @Injectable()
 export class OtpService {
@@ -45,13 +45,6 @@ export class OtpService {
     this.requireTest(k);
 
     const rhash = hmacHex(this.cfg.otpPepper, `recipient:${channel}:${to}`);
-    if (k.dailyLimit !== null) {
-      const d = await this.db.pool.query("SELECT count(*)::int AS n FROM otp_requests WHERE project_id = $1 AND created_at >= date_trunc('day', now())", [k.projectId]);
-      if (d.rows[0].n >= k.dailyLimit) throw this.tooMany("daily_limit_reached");
-    }
-    const rr = await this.db.pool.query("SELECT count(*)::int AS n FROM otp_requests WHERE project_id = $1 AND recipient_hash = $2 AND created_at > now() - interval '10 minutes'", [k.projectId, rhash]);
-    if (rr.rows[0].n >= RECIPIENT_WINDOW_LIMIT) throw this.tooMany("recipient_rate_limited", 600);
-
     const requestHash = sha256(`${channel}|${to}`);
     const id = randomUUID(), code = generateOtp(k.otpLength);
     const out = await this.db.tx(async (c) => {
@@ -64,6 +57,7 @@ export class OtpService {
           return { kind: "replay" as const, body: p.response as Record<string, unknown> };
         }
       }
+      await enforceSendLimits(c, { projectId: k.projectId, recipientHash: rhash, dailyLimit: k.dailyLimit, mode: "test" });
       const ins = await c.query(
         `INSERT INTO otp_requests(id, project_id, wallet_id, mode, channel, recipient_hash, recipient_encrypted, code_hash, status, max_attempts, last_sent_at, expires_at, correlation_id)
          VALUES ($1::uuid,$2::uuid,$3::uuid,'test',$4::text,$5::text,$6::text,$7::text,'sent',$8::int, now(), now() + make_interval(secs => $9::int), $10::text)

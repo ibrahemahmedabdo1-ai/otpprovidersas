@@ -45,6 +45,7 @@ const de: Dict = {
     max_resends: "Die maximale Anzahl erneuter Sendungen für diese Anfrage ist erreicht.",
     daily_limit_reached: "Das Tageslimit für dieses Projekt ist erreicht.",
     recipient_rate_limited: "An diesen Empfänger wurden kürzlich zu viele Codes gesendet. Versuchen Sie es später erneut.",
+    recipient_daily_limit: "Dieser Empfänger hat das Tageslimit für Codes erreicht. Versuchen Sie es später erneut.",
     idempotency_conflict: "Dieser Idempotenzschlüssel wurde bereits mit einer anderen Anfrage verwendet.",
     wallet_not_found: "Für dieses Konto wurde kein Guthaben gefunden.",
     emailInvalid: "Geben Sie eine gültige E-Mail-Adresse ein.",

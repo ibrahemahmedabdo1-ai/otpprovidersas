@@ -14,6 +14,7 @@ import { classifyResendEvent } from "./resend-webhook-rules";
 import { isBillableWhatsAppReceipt, UNBILLED_DELIVERED_RECEIPTS_SQL } from "./whatsapp-receipt-rules";
 import { countryForE164 } from "./phone-country-pricing";
 import { isEmailCustomerSendEnabled } from "./live-send-gates";
+import { enforceSendLimits } from "./send-limits";
 import { builtInOtpTemplate, renderOtpTemplate } from "./otp-template-render";
 
 type LiveSendInput = { channel: "email" | "whatsapp"; to: string; locale: string };
@@ -95,10 +96,6 @@ export class LiveOtpDeliveryService {
 
     const to = input.to.trim().toLowerCase();
     const recipientHash = hmacHex(this.cfg.otpPepper, `recipient:email:${to}`);
-    const daily = await this.db.pool.query("SELECT count(*)::int AS n FROM otp_requests WHERE project_id=$1 AND mode='live' AND created_at >= date_trunc('day', now())", [k.projectId]);
-    if (k.dailyLimit !== null && daily.rows[0].n >= k.dailyLimit) throw new HttpException({ error: "daily_limit_reached" }, HttpStatus.TOO_MANY_REQUESTS);
-    const recent = await this.db.pool.query("SELECT count(*)::int AS n FROM otp_requests WHERE project_id=$1 AND recipient_hash=$2 AND created_at > now()-interval '10 minutes'", [k.projectId, recipientHash]);
-    if (recent.rows[0].n >= 5) throw new HttpException({ error: "recipient_rate_limited", retryAfterSec: 600 }, HttpStatus.TOO_MANY_REQUESTS);
 
     const requestHash = sha256(`email|${to}`);
     const id = randomUUID(), deliveryId = randomUUID(), code = generateOtp(k.otpLength);
@@ -111,6 +108,7 @@ export class LiveOtpDeliveryService {
           return { kind: "replay" as const, body: prev.rows[0].response };
         }
       }
+      await enforceSendLimits(c, { projectId: k.projectId, recipientHash, dailyLimit: k.dailyLimit, mode: "live" });
       const wallet = await c.query("SELECT paid_micro_usd,promo_micro_usd,reserved_micro_usd FROM wallets WHERE id=$1 FOR UPDATE", [k.walletId]);
       const amount = BigInt(String(price.unit_price_micro_usd));
       const paid = BigInt(String(wallet.rows[0]?.paid_micro_usd ?? 0));
@@ -204,10 +202,6 @@ export class LiveOtpDeliveryService {
     }
 
     const recipientHash = hmacHex(this.cfg.otpPepper, `recipient:whatsapp:${to}`);
-    const daily = await this.db.pool.query("SELECT count(*)::int AS n FROM otp_requests WHERE project_id=$1 AND mode='live' AND created_at >= date_trunc('day',now())", [k.projectId]);
-    if (k.dailyLimit !== null && daily.rows[0].n >= k.dailyLimit) throw new HttpException({ error: "daily_limit_reached" }, HttpStatus.TOO_MANY_REQUESTS);
-    const recent = await this.db.pool.query("SELECT count(*)::int AS n FROM otp_requests WHERE project_id=$1 AND recipient_hash=$2 AND created_at > now()-interval '10 minutes'", [k.projectId, recipientHash]);
-    if (recent.rows[0].n >= 5) throw new HttpException({ error: "recipient_rate_limited", retryAfterSec: 600 }, HttpStatus.TOO_MANY_REQUESTS);
 
     const deviceResult = await this.db.pool.query(
       "SELECT id FROM whatsapp_devices WHERE provider_id=$1 AND state='connected' AND routing_eligible=true ORDER BY priority DESC,created_at LIMIT 1",
@@ -227,6 +221,7 @@ export class LiveOtpDeliveryService {
           return { kind: "replay" as const, body: prev.rows[0].response };
         }
       }
+      await enforceSendLimits(c, { projectId: k.projectId, recipientHash, dailyLimit: k.dailyLimit, mode: "live" });
       const wallet = await c.query("SELECT paid_micro_usd,promo_micro_usd,reserved_micro_usd FROM wallets WHERE id=$1 FOR UPDATE", [k.walletId]);
       const amount = BigInt(String(price.unit_price_micro_usd));
       const paid = BigInt(String(wallet.rows[0]?.paid_micro_usd ?? 0));
