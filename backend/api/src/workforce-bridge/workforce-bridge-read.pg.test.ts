@@ -57,7 +57,7 @@ test("no approved grant -> every view returns zero rows", { skip }, async () => 
 });
 
 test("one-sided approval still returns nothing", { skip }, async () => {
-  const a = await svc.request(owner); await svc.recordWorkforceDecision(a.id, "approve", "ref");
+  const a = await svc.request(owner); await svc.recordWorkforceDecision(a.id, "approve", randomUUID());
   assert.equal((await counts()).otp_delivery_daily, 0);
   await svc.revoke(owner, a.id);
 });
