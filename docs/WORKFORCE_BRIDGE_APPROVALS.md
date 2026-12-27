@@ -16,7 +16,7 @@ This change adds an approval ledger only. It does **not** create a database logi
 
 The callback signs `requestId.decision.actorRef.timestampMs` with HMAC-SHA256 and is limited to a five-minute timestamp window. OTPProvider verifies both the signature and the configured owner UUID.
 
-The Workforce API also verifies that the configured UUID is an active `wf_users` owner and has active owner membership in the `otpprovider` company. It writes an owner decision audit event on the Workforce side; OTPProvider writes the immutable `workforce_bridge_audit` entry and a matching platform audit event. Missing or mismatched owner configuration fails closed.
+The Workforce API also verifies that the configured UUID is an active `wf_users` owner, has active owner membership in **Code Empire**, and that the **OTPProvider** project is active under that company. It does not rely on the archived legacy `otpprovider` company record. It writes an owner decision audit event on the Workforce side; OTPProvider writes the immutable `workforce_bridge_audit` entry and a matching platform audit event. Missing or mismatched owner configuration fails closed.
 
 ## Important limitation
 Even after both owners approve, the request remains an approval record only: `credentialIssued=false`. Credential provisioning, aggregate-only SQL views, read-only database grants, revocation endpoint, and employee read tasks are deliberately not included in this change. Do not enable production reads until those are implemented and tested separately.
