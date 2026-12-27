@@ -1,6 +1,6 @@
 /**
  * Creates a staff account. There is deliberately no public API for this: the first Super Admin (and any staff) is
- * created by an operator with database access. MFA enrolment happens at first login.
+ * created by an operator with database access. Staff sign in with email and password.
  *
  *   ROLE=super_admin STAFF_EMAIL=you@example.com STAFF_NAME="Your Name" node --env-file=../../.env dist/cli/create-staff.js
  *
@@ -51,7 +51,7 @@ async function main() {
     if (!r.rows[0]) throw new Error("that email is already registered");
     await pool.query("INSERT INTO audit_events(actor_id, action, subject_type, subject_id, metadata) VALUES (NULL, 'admin.staff_created_by_cli', 'user', $1::text, $2::jsonb)",
       [r.rows[0].id, JSON.stringify({ role })]);
-    console.log(`created ${role}: ${email.value} (id ${r.rows[0].id}). Log in, then set up MFA at /v1/auth/mfa/setup.`);
+    console.log(`created ${role}: ${email.value} (id ${r.rows[0].id}). Log in with this email and password.`);
   } finally { await pool.end(); }
 }
 main().catch((e) => { console.error("ERROR:", e instanceof Error ? e.message : e); process.exit(1); });

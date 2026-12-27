@@ -8,7 +8,7 @@ const de: Dict = {
     products: { title: "Email-OTP und WhatsApp-OTP Produkte | OTPProvider", description: "Email-OTP über eine verifizierte Absenderdomain und WhatsApp-OTP im QR-Geräte-Modus, mit klar benannten Grenzen und Risiken." },
     developers: { title: "OTP-API Schnellstart: Codes senden und prüfen | OTPProvider", description: "Testschlüssel erstellen, Code mit POST /v1/otp/send senden, mit POST /v1/otp/verify prüfen und Idempotency-Key sicher verwenden." },
     pricing: { title: "Preise und Abrechnungsmodell | OTPProvider", description: "Prepaid-USD-Guthaben, Abrechnung nur bei bestätigter Zustellung, manuelle Einzahlungen, die ein Administrator prüft. Tarife werden nach der Konfiguration veröffentlicht." },
-    security: { title: "Sicherheitsmaßnahmen | OTPProvider", description: "Argon2id-Passwörter, gehashte API-Schlüssel, ein Append-only-Hauptbuch, verpflichtende MFA für Mitarbeiter, Schutz vor Brute-Force und protokollierte Admin-Aktionen." },
+    security: { title: "Sicherheitsmaßnahmen | OTPProvider", description: "Argon2id-Passwörter, gehashte API-Schlüssel, ein Append-only-Hauptbuch, Schutz vor Brute-Force und protokollierte Admin-Aktionen." },
     legalTerms: { title: "Nutzungsbedingungen (Vorlage) | OTPProvider", description: "Vorlage der Nutzungsbedingungen. Vor der Verwendung rechtlich prüfen lassen." },
     legalPrivacy: { title: "Datenschutzerklärung (Vorlage) | OTPProvider", description: "Vorlage der Datenschutzerklärung. Vor der Verwendung rechtlich prüfen lassen." },
   },
@@ -49,7 +49,7 @@ const de: Dict = {
   },
   security: {
     h1: "Sicherheitsmaßnahmen", intro: "Diese Maßnahmen sind heute im Produkt umgesetzt.",
-    points: ["Passwörter werden mit Argon2id gehasht", "API-Schlüssel werden nur als Hash gespeichert und einmal angezeigt", "Das Guthaben-Hauptbuch ist Append-only und kann nicht geändert oder gelöscht werden", "Mitarbeiterkonten müssen Multi-Faktor-Authentifizierung nutzen", "Der Support kann keine Einzahlungen freigeben, Guthaben ändern oder Geheimnisse sehen", "Sensible Aktionen werden in einem Audit-Log protokolliert"],
+    points: ["Passwörter werden mit Argon2id gehasht", "API-Schlüssel werden nur als Hash gespeichert und einmal angezeigt", "Das Guthaben-Hauptbuch ist Append-only und kann nicht geändert oder gelöscht werden", "Der Support kann keine Einzahlungen freigeben, Guthaben ändern oder Geheimnisse sehen", "Sensible Aktionen werden in einem Audit-Log protokolliert"],
     note: "Wir behaupten keine Zertifizierung und kein Penetrationstest-Ergebnis. Eine unabhängige Prüfung ist vor dem Live-Start geplant.",
   },
   legal: {

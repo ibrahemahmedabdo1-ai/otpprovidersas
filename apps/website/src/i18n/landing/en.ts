@@ -9,7 +9,7 @@ const en = {
   },
   strip: {
     title: "Everything an OTP flow needs",
-    items: ["Email OTP", "WhatsApp OTP", "REST API", "Signed webhooks", "Idempotency keys", "Prepaid wallet", "Audit log", "Staff MFA"],
+    items: ["Email OTP", "WhatsApp OTP", "REST API", "Signed webhooks", "Idempotency keys", "Prepaid wallet", "Audit log"],
   },
   why: {
     title: "Why choose OTPProvider?",
@@ -48,7 +48,7 @@ const en = {
     services: "Services", servicesList: "Email OTP, WhatsApp OTP, REST API, webhooks",
     address: "Address", language: "Language", rights: "All rights reserved.",
     status: "Live sending is enabled per account after review.",
-    badges: ["Argon2id hashing", "Append-only ledger", "Staff MFA", "Audit log"],
+    badges: ["Argon2id hashing", "Append-only ledger", "Audit log"],
     templateNote: "Legal pages are templates and need review by qualified counsel before use.",
   },
   faqTitle: "Straight answers",

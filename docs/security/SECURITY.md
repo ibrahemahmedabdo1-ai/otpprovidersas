@@ -4,7 +4,7 @@
 |---|---|---|
 | Passwords | Argon2id, 12-128 chars, common-password and email-part checks, equal-time responses for unknown users | PASS (tests) |
 | Sessions | Opaque random tokens, only SHA-256 stored; httpOnly SameSite cookie (web) or Bearer (mobile); Origin check for cookie CSRF | PASS (smoke) |
-| Staff MFA | Mandatory TOTP, replay protection per time step, 10 single-use recovery codes (HMAC stored); pending sessions blocked from everything but MFA routes | PASS (tests + smoke) |
+| MFA | Staff sign in with password only (owner decision, 2026-12-27). Customers who enrolled TOTP must still complete it | Staff accounts have no second factor |
 | Lockout and rate limits | Per account and per IP; in-memory (single instance only) | PARTIAL: needs shared store to scale |
 | Roles | customer, support_staff, admin_staff, super_admin; enforced in controllers and again inside SQL functions for money | PASS (SQL tests) |
 | Money | Integer micro-USD, append-only ledger, charge only on confirmed delivery, idempotent posting | PASS (SQL tests) |

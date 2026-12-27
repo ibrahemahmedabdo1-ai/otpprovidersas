@@ -7,7 +7,7 @@ const en = {
     products: { title: "Email OTP and WhatsApp OTP | OTPProvider", description: "Simple, reliable verification codes through Email and WhatsApp, managed from one dashboard." },
     developers: { title: "OTP API quickstart: send and verify codes | OTPProvider", description: "Create a test API key, send a code with POST /v1/otp/send, verify it with POST /v1/otp/verify, and use Idempotency-Key safely." },
     pricing: { title: "Pricing and billing model | OTPProvider", description: "Prepaid USD wallet, billing only on confirmed delivery, manual deposits verified by an administrator. Rates are published once configured." },
-    security: { title: "Security controls | OTPProvider", description: "Argon2id passwords, hashed API keys, an append-only ledger, mandatory staff MFA, brute-force lockout and audited admin actions." },
+    security: { title: "Security controls | OTPProvider", description: "Argon2id passwords, hashed API keys, an append-only ledger, brute-force lockout and audited admin actions." },
     legalTerms: { title: "Terms of Service (template) | OTPProvider", description: "Template terms of service for OTPProvider. This placeholder text requires review by qualified counsel before use." },
     legalPrivacy: { title: "Privacy Policy (template) | OTPProvider", description: "Template privacy policy for OTPProvider. This placeholder text requires review by qualified counsel before use." },
   },
@@ -48,7 +48,7 @@ const en = {
   },
   security: {
     h1: "Security controls", intro: "These controls are implemented in the product today.",
-    points: ["Passwords are hashed with Argon2id", "API keys are stored only as hashes and shown once", "The wallet ledger is append-only and cannot be edited or deleted", "Staff accounts must use multi-factor authentication", "Support staff cannot approve deposits, change balances or see secrets", "Sensitive actions are written to an audit log"],
+    points: ["Passwords are hashed with Argon2id", "API keys are stored only as hashes and shown once", "The wallet ledger is append-only and cannot be edited or deleted", "Support staff cannot approve deposits, change balances or see secrets", "Sensitive actions are written to an audit log"],
     note: "No certification or penetration-test result is claimed. Independent review is planned before live launch.",
   },
   legal: {

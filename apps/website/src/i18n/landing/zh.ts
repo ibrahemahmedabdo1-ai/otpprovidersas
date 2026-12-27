@@ -10,7 +10,7 @@ const zh: Landing = {
   },
   strip: {
     title: "OTP 流程所需的一切",
-    items: ["邮件 OTP", "WhatsApp OTP", "REST API", "签名 Webhook", "幂等键", "预付钱包", "审计日志", "员工 MFA"],
+    items: ["邮件 OTP", "WhatsApp OTP", "REST API", "签名 Webhook", "幂等键", "预付钱包", "审计日志"],
   },
   why: {
     title: "为什么选择 OTPProvider？",
@@ -49,7 +49,7 @@ const zh: Landing = {
     services: "服务", servicesList: "邮件 OTP、WhatsApp OTP、REST API、Webhook",
     address: "地址", language: "语言", rights: "保留所有权利。",
     status: "真实发送在审核后按账户开通。",
-    badges: ["Argon2id 哈希", "仅追加账本", "员工 MFA", "审计日志"],
+    badges: ["Argon2id 哈希", "仅追加账本", "审计日志"],
     templateNote: "法律页面仅为模板，使用前须经合格律师审核。",
   },
   faqTitle: "直接回答",

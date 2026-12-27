@@ -10,7 +10,7 @@ const es: Landing = {
   },
   strip: {
     title: "Todo lo que necesita un flujo OTP",
-    items: ["OTP por correo", "OTP por WhatsApp", "API REST", "Webhooks firmados", "Claves de idempotencia", "Monedero prepago", "Registro de auditoría", "MFA para el personal"],
+    items: ["OTP por correo", "OTP por WhatsApp", "API REST", "Webhooks firmados", "Claves de idempotencia", "Monedero prepago", "Registro de auditoría"],
   },
   why: {
     title: "¿Por qué elegir OTPProvider?",
@@ -49,7 +49,7 @@ const es: Landing = {
     services: "Servicios", servicesList: "OTP por correo, OTP por WhatsApp, API REST, webhooks",
     address: "Dirección", language: "Idioma", rights: "Todos los derechos reservados.",
     status: "El envío real se activa por cuenta tras la revisión.",
-    badges: ["Hash Argon2id", "Libro mayor solo de adición", "MFA para el personal", "Registro de auditoría"],
+    badges: ["Hash Argon2id", "Libro mayor solo de adición", "Registro de auditoría"],
     templateNote: "Las páginas legales son plantillas y requieren revisión de un abogado cualificado.",
   },
   faqTitle: "Respuestas claras",

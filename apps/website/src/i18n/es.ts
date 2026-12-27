@@ -8,7 +8,7 @@ const es: Dict = {
     products: { title: "Productos Email OTP y WhatsApp OTP | OTPProvider", description: "Email OTP mediante un dominio de envío verificado y WhatsApp OTP en modo de dispositivo vinculado por QR, con límites y riesgos claramente indicados." },
     developers: { title: "Guía rápida de la API OTP: enviar y verificar códigos | OTPProvider", description: "Crea una clave de prueba, envía un código con POST /v1/otp/send, verifícalo con POST /v1/otp/verify y usa Idempotency-Key con seguridad." },
     pricing: { title: "Precios y modelo de facturación | OTPProvider", description: "Monedero prepago en USD, cobro solo con entrega confirmada y depósitos manuales verificados por un administrador. Las tarifas se publican cuando se configuren." },
-    security: { title: "Controles de seguridad | OTPProvider", description: "Contraseñas con Argon2id, claves API con hash, libro contable solo de adición, MFA obligatoria para el personal, bloqueo por fuerza bruta y acciones de administración auditadas." },
+    security: { title: "Controles de seguridad | OTPProvider", description: "Contraseñas con Argon2id, claves API con hash, libro contable solo de adición, bloqueo por fuerza bruta y acciones de administración auditadas." },
     legalTerms: { title: "Términos del servicio (plantilla) | OTPProvider", description: "Plantilla de términos del servicio. Requiere revisión legal antes de usarse." },
     legalPrivacy: { title: "Política de privacidad (plantilla) | OTPProvider", description: "Plantilla de política de privacidad. Requiere revisión legal antes de usarse." },
   },
@@ -49,7 +49,7 @@ const es: Dict = {
   },
   security: {
     h1: "Controles de seguridad", intro: "Estos controles están implementados hoy en el producto.",
-    points: ["Las contraseñas se almacenan con Argon2id", "Las claves API se guardan solo como hash y se muestran una vez", "El libro contable es de solo adición y no puede editarse ni borrarse", "Las cuentas del personal deben usar autenticación multifactor", "El soporte no puede aprobar depósitos, cambiar saldos ni ver secretos", "Las acciones sensibles se registran en un log de auditoría"],
+    points: ["Las contraseñas se almacenan con Argon2id", "Las claves API se guardan solo como hash y se muestran una vez", "El libro contable es de solo adición y no puede editarse ni borrarse", "El soporte no puede aprobar depósitos, cambiar saldos ni ver secretos", "Las acciones sensibles se registran en un log de auditoría"],
     note: "No afirmamos ninguna certificación ni resultado de pruebas de penetración. Se prevé una revisión independiente antes del lanzamiento real.",
   },
   legal: {
