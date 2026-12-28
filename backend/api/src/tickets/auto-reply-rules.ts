@@ -5,6 +5,8 @@
 export type Lang = "ar" | "en" | "ru" | "es" | "de" | "zh";
 
 const SENSITIVE: RegExp[] = [
+  // "am I talking to a machine?" is answered by a person
+  /\b(ro)?bot\b|real person|روبوت|بوت|آلي|бот|机器人/i,
   // money
   /refund|charg|wallet|balance|deposit|top[- ]?up|payment|\bpaid\b|\bpay\b|invoice|billing|money|coupon|transfer|credit/i,
   /رصيد|محفظ|دفع|دفعت|شحن|شحنت|فلوس|مبلغ|فاتور|استرجاع|استرداد|خصم|اتخصم|تحويل|حولت|كوبون/,
@@ -27,19 +29,12 @@ export const isGeneralQuestion = (customerText: string): boolean =>
 /** A generated answer is sent only if it states no money, no outcome and links nowhere but our own site. */
 export function isSafeToSend(draft: string): boolean {
   if (draft.length > 1500) return false;
+  // The assistant never claims to be a person.
+  if (/\bI(\s+a|')m (a )?(real )?(human|person)\b|أنا (إنسان|انسان|موظف|بني آدم)|я человек|soy (una persona|humano)|ich bin ein Mensch|我是真人/i.test(draft)) return false;
   if (/[$€£¥₽]|\b(usd|eur|egp|sar|aed|rub)\b|جنيه|ريال|درهم|دولار/i.test(draft)) return false;
   if (/refund|credited|compensat|we (have )?(fixed|activated|enabled|added|sent|delivered)|has been (delivered|added|activated|refunded)|استرجاع|تعويض|تم (إضافة|اضافة|تفعيل|الإرسال|التوصيل|الحل)|возвра|reembols|erstatt|退款|赔偿/i.test(draft)) return false;
   return (draft.match(/https?:\/\/[^\s)>\]]+/gi) ?? []).every((url) => /^https:\/\/([a-z0-9-]+\.)*otpprovider\.com(\/|$)/i.test(url));
 }
-
-export const DISCLOSURE: Record<Lang, (name: string) => string> = {
-  ar: (n) => `— ${n}، مساعد ذكاء اصطناعي في OTPProvider. لو محتاج موظف من الفريق اكتب "موظف".`,
-  en: (n) => `— ${n}, an AI assistant at OTPProvider. Reply "human" to reach a team member.`,
-  ru: (n) => `— ${n}, ИИ-помощник OTPProvider. Напишите «human», чтобы связаться с сотрудником.`,
-  es: (n) => `— ${n}, asistente de IA de OTPProvider. Escribe "human" para hablar con una persona.`,
-  de: (n) => `— ${n}, KI-Assistent von OTPProvider. Antworte "human", um eine Person zu erreichen.`,
-  zh: (n) => `— ${n}，OTPProvider 的 AI 助手。回复"人工"可联系团队成员。`,
-};
 
 export const HANDOFF: Record<Lang, string> = {
   ar: "استلمنا رسالتك وحولناها لفريق الدعم. هيرد عليك هنا موظف من الفريق. من فضلك متبعتش أي أكواد تحقق أو كلمات سر.",
