@@ -1,3 +1,4 @@
+import { alertStaffOfNewTicket } from "./staff-ticket-alert";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { DbService } from "../db.service";
 import type { AuthContext } from "../auth/auth.service";
@@ -70,7 +71,7 @@ export class TicketsService {
     const b = (body ?? {}) as Record<string, unknown>;
     const subject = oneLine(text(b.subject, 3, 150, "subject"), "subject");
     const message = text(b.body, 1, 5000, "body");
-    return this.db.tx(async (c) => {
+    const created = await this.db.tx(async (c) => {
       await c.query("SELECT pg_advisory_xact_lock(hashtext($1::text))", [`tickets:${org}`]);
       const open = await c.query("SELECT count(*)::int AS n FROM tickets WHERE organization_id = $1::uuid AND status <> 'closed' AND status <> 'resolved'", [org]);
       if ((open.rows[0]?.n as number) >= MAX_OPEN_PER_ORG) throw new ConflictException({ error: "too_many_open_tickets" });
@@ -81,6 +82,8 @@ export class TicketsService {
       await writeAudit(c, { actorId: ctx.userId, action: "ticket.created", subjectType: "ticket", subjectId: tid, ip: cleanIp(ip) });
       return { id: tid, status: "open" };
     });
+    await alertStaffOfNewTicket(this.db, created.id);
+    return created;
   }
 
   async customerGet(ctx: AuthContext, ticketId: string) {
@@ -174,7 +177,7 @@ export class TicketsService {
     const subject = (typeof mail.subject === "string" ? mail.subject : typeof data.email?.subject === "string" ? data.email.subject : typeof data.subject === "string" ? data.subject : "Support request").trim().slice(0,150) || "Support request";
     const rawText = typeof mail.text === "string" ? mail.text : typeof mail.html === "string" ? plainTextFromHtml(mail.html) : "";
     const body = rawText.replace(/\u0000/g,"").trim().slice(0,5000) || "(No readable message body)";
-    return this.db.tx(async (c) => {
+    const outcome = await this.db.tx(async (c) => {
       const claimed = await c.query(
         `INSERT INTO support_inbound_emails(resend_email_id,resend_event_id,from_email,subject,body_text,status,resend_inbox_id,resend_thread_id,resend_message_id)
          VALUES($1,$2,$3,$4,$5,'unmatched',$6,$7,$8) ON CONFLICT DO NOTHING RETURNING id`,
@@ -198,6 +201,8 @@ export class TicketsService {
       await writeAudit(c,{actorId:userId,action:"ticket.created_from_email",subjectType:"ticket",subjectId:String(ticket.rows[0].id),ip:null,meta:{inboundEmailId:emailId}});
       return { ok: true, ticketId: String(ticket.rows[0].id) };
     });
+    if ("ticketId" in outcome && outcome.ticketId) await alertStaffOfNewTicket(this.db, outcome.ticketId);
+    return outcome;
   }
 
   /** Persist Resend delivery receipts for customer-visible support replies. Inbox-originated replies use the original support@ thread. */
