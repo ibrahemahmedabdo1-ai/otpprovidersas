@@ -753,6 +753,15 @@ paths:
       responses:
         "200": {description: OK}
         "401": {description: Not signed in, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /v1/console/tickets/{id}/assist:
+    post:
+      tags: ["Console"]
+      summary: "Let the AI assistant answer a general question, or hand the ticket to staff (no-op unless enabled)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: "result is answered, handed_off or skipped"}
   /v1/console/tickets/{id}/reply:
     post:
       tags: ["Console"]

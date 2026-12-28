@@ -26,6 +26,7 @@ export default function TicketPage() {
     setErr(""); setBusy(true);
     const r = await api("POST", `/v1/console/tickets/${id}/reply`, { body: { body: body.trim() } });
     setBusy(false);
+    if (r.ok) void api("POST", `/v1/console/tickets/${id}/assist`, { body: {} });
     if (r.ok) { setBody(""); await load(); } else setErr(errorText(t, r));
   }
   const closed = d?.ticket.status === "closed";
