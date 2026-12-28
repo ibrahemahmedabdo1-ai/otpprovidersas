@@ -1,3 +1,4 @@
+import { alertStaffOfNewTicket } from "../tickets/staff-ticket-alert";
 import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { DbService } from "../db.service";
 import type { AuthContext } from "../auth/auth.service";
@@ -61,7 +62,7 @@ export class WalletService {
     if (/[\u0000-\u001f\u007f]/.test(note)) throw new BadRequestException({ error: "validation_failed", message: "note contains invalid characters" });
     const w = (await this.wallet(orgId)) as unknown as { id: string };
     try {
-      return await this.db.tx(async (c) => {
+      const deposit = await this.db.tx(async (c) => {
         const r = await c.query("SELECT request_deposit($1::uuid, $2::bigint, $3::text) AS id", [w.id, amount.value.toString(), note]);
         const id = r.rows[0].id as string;
         // Linked support ticket so the customer talks to Support about this request in one place.
@@ -75,6 +76,8 @@ export class WalletService {
         await writeAudit(c, { actorId: ctx.userId, action: "deposit.request", subjectType: "deposit", subjectId: id, ip: cleanIp(ip), meta: { amountMicroUsd: amount.value.toString(), ticketId } });
         return { id, ticketId, status: "requested", amountUsd: amountText, message: "Request recorded. Contact Support to receive manual payment instructions. Your balance is credited only after an administrator confirms the funds have arrived." };
       });
+      await alertStaffOfNewTicket(this.db, deposit.ticketId);
+      return deposit;
     } catch (e) {
       if ((e as Error).message === "too_many_open_deposits") throw new HttpException({ error: "too_many_open_deposits" }, HttpStatus.TOO_MANY_REQUESTS);
       throw e;
