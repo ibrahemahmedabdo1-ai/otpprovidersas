@@ -7,11 +7,11 @@ import { microToUsd } from "../wallet/money";
 @Injectable()
 export class DashboardService {
   constructor(private readonly db: DbService) {}
-  private staff(ctx: AuthContext) {
-    if (!hasRole(ctx.role, ctx.roles, "support_staff") || hasRole(ctx.role, ctx.roles, "admin_staff") || hasRole(ctx.role, ctx.roles, "super_admin")) throw new ForbiddenException({ error: "forbidden" });
+  private requireAnyRole(ctx: AuthContext, ...allowed: string[]) {
+    if (!allowed.some((role) => hasRole(ctx.role, ctx.roles, role))) throw new ForbiddenException({ error: "forbidden" });
   }
   async support(ctx: AuthContext) {
-    this.staff(ctx);
+    this.requireAnyRole(ctx, "support_staff", "super_admin");
     const assigned = await this.db.pool.query("SELECT t.status, count(*)::int AS n FROM tickets t WHERE t.assignee_id = $1::uuid GROUP BY t.status", [ctx.userId]);
     const recent = await this.db.pool.query("SELECT t.id, t.subject, t.status, t.priority, t.updated_at, o.name AS organization, u.email AS requester, COALESCE(w.paid_micro_usd,0)::text AS paid_micro_usd, COALESCE(w.promo_micro_usd,0)::text AS promo_micro_usd, COALESCE(w.reserved_micro_usd,0)::text AS reserved_micro_usd FROM tickets t JOIN organizations o ON o.id=t.organization_id JOIN users u ON u.id=t.created_by LEFT JOIN wallets w ON w.organization_id=o.id WHERE t.assignee_id=$1::uuid ORDER BY t.updated_at DESC LIMIT 12", [ctx.userId]);
     const statusCounts = Object.fromEntries(assigned.rows.map(r => [r.status as string, Number(r.n)]));
@@ -19,8 +19,7 @@ export class DashboardService {
     return { assignedTickets:assigned.rows.reduce((n,r)=>n+Number(r.n),0), openTickets:statusCounts.open ?? 0, waitingTickets:statusCounts.pending_customer ?? 0, escalatedTickets:statusCounts.escalated ?? 0, resolvedTickets:statusCounts.resolved ?? 0, customers };
   }
   async admin(ctx: AuthContext) {
-    this.staff(ctx);
-    if ((hasRole(ctx.role, ctx.roles, "support_staff") && !hasRole(ctx.role, ctx.roles, "admin_staff") && !hasRole(ctx.role, ctx.roles, "super_admin"))) throw new ForbiddenException({ error: "forbidden" });
+    this.requireAnyRole(ctx, "admin_staff", "super_admin");
     const [users, otp, wallet, tickets, deposits, providers, recent] = await Promise.all([
       this.db.pool.query("SELECT count(*) FILTER (WHERE role='customer')::int AS customers, count(*) FILTER (WHERE role='customer' AND status='active')::int AS active_customers FROM users"),
       this.db.pool.query("SELECT count(*)::int AS total, count(*) FILTER (WHERE status IN ('sent','verified'))::int AS successful, count(*) FILTER (WHERE status='failed')::int AS failed, count(*) FILTER (WHERE channel='email')::int AS email, count(*) FILTER (WHERE channel='whatsapp')::int AS whatsapp FROM otp_requests WHERE created_at >= now() - interval '30 days' AND mode='live'"),
