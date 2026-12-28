@@ -22,8 +22,9 @@ export default function Tickets() {
   useEffect(() => { void load(); }, [load]);
   async function create(e: FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
-    const r = await api("POST", "/v1/console/tickets", { body: { subject: subject.trim(), body: body.trim() } });
+    const r = await api<{ id: string }>("POST", "/v1/console/tickets", { body: { subject: subject.trim(), body: body.trim() } });
     setBusy(false);
+    if (r.ok && r.data?.id) void api("POST", `/v1/console/tickets/${r.data.id}/assist`, { body: {} });
     if (r.ok) { setSubject(""); setBody(""); await load(); } else setErr(r.status === 400 ? t.errors.required : errorText(t, r));
   }
   const status = (s: string) => (t.tickets.status as Record<string, string>)[s] ?? s;

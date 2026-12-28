@@ -11,6 +11,7 @@ export class CustomerTicketsController {
   @Get() list(@Req() req: AuthedRequest) { return this.t.customerList(req.auth!); }
   @Post() @HttpCode(201) create(@Body() body: unknown, @Req() req: AuthedRequest) { return this.t.customerCreate(req.auth!, body, req.ip); }
   @Get(":id") get(@Param("id") id: string, @Req() req: AuthedRequest) { return this.t.customerGet(req.auth!, id); }
+  @Post(":id/assist") @HttpCode(200) assist(@Param("id") id: string, @Req() req: AuthedRequest) { return this.t.assist(req.auth!, id); }
   @Post(":id/reply") @HttpCode(200) reply(@Param("id") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.t.customerReply(req.auth!, id, body, req.ip); }
 }
 

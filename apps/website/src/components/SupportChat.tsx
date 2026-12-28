@@ -91,12 +91,15 @@ export default function SupportChat({ locale, registerUrl }: { locale: Locale; r
     setUser(r.data.user); setPassword(""); await loadTickets();
   }
 
+  // Not awaited: the answer, if any, shows up with the next thread refresh.
+  const askAssistant = (id: string) => void request(`/v1/console/tickets/${encodeURIComponent(id)}/assist`, "POST", {});
+
   async function createTicket(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError("");
     const r = await request<{id:string}>("/v1/console/tickets","POST",{subject:subject.trim(),body:draft.trim()});
     setBusy(false);
     if (!r.ok || !r.data?.id) { setError(r.status === 0 ? c.network : c.ticketError); return; }
-    setSubject(""); setDraft(""); setTicketId(r.data.id); await loadTickets(); await loadThread(r.data.id);
+    setSubject(""); setDraft(""); setTicketId(r.data.id); askAssistant(r.data.id); await loadTickets(); await loadThread(r.data.id);
   }
 
   async function sendReply(e: FormEvent) {
@@ -105,7 +108,7 @@ export default function SupportChat({ locale, registerUrl }: { locale: Locale; r
     const r = await request<{ok:boolean}>(`/v1/console/tickets/${encodeURIComponent(ticketId)}/reply`,"POST",{body:draft.trim()});
     setBusy(false);
     if (!r.ok) { setError(r.status === 0 ? c.network : c.messageError); return; }
-    setDraft(""); await loadThread(ticketId); await loadTickets();
+    setDraft(""); askAssistant(ticketId); await loadThread(ticketId); await loadTickets();
   }
 
   function close() { setOpen(false); setError(""); setTicketId(""); setThread(null); }
