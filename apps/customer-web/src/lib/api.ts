@@ -37,7 +37,7 @@ export function errorText(t: Dict, r: ApiResult<unknown>): string {
 }
 
 export type Money = { microUsd: number; usd: string };
-export type Wallet = { currency: string; paid: Money; promotional: Money; reserved: Money; pending: Money; available: Money };
+export type Wallet = { currency: string; paid: Money; promotional: Money; reserved: Money; pending: Money; available: Money; paymentInstructions?: string };
 export type Project = {
   id: string; name: string; createdAt: string; activeKeys: number;
   channels: { email: boolean; whatsapp: boolean };

@@ -131,6 +131,7 @@ const en = {
     topupTitle: "Request a top-up", amountLabel: "Amount (USD)", amountHint: "Whole dollars or up to 2 decimals. The server enforces minimum and maximum amounts.",
     noteLabel: "Note (optional)", noteHint: "Up to 500 characters, for example how you plan to pay.", submit: "Request top-up", submitting: "Sending request",
     honest: "A request does not charge you and does not add funds. Contact Support to receive manual payment instructions. Your balance is credited only after an administrator verifies that the funds have arrived.",
+    howToPay: "How to pay",
     requested: "Top-up request of {amount} recorded. Your balance has not changed. Contact Support for payment instructions; it is credited only after an administrator verifies the funds.",
     depositsTitle: "Top-up requests", depositsEmpty: "No top-up requests yet.", colAmount: "Amount", colStatus: "Status", colRequested: "Requested", colDecided: "Decided", colNote: "Note",
     statusRequested: "Requested", statusUnderReview: "Under review", statusApproved: "Approved", statusRejected: "Rejected", statusUnknown: "Unknown",

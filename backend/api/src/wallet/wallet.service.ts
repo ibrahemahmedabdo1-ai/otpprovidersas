@@ -24,7 +24,11 @@ export class WalletService {
     return r.rows[0] as Record<string, string>;
   }
 
-  async balance(ctx: AuthContext) { return walletView(rowToWallet(await this.wallet(this.org(ctx)))); }
+  async balance(ctx: AuthContext) {
+    const view = walletView(rowToWallet(await this.wallet(this.org(ctx))));
+    const r = await this.db.pool.query("SELECT value->>'paymentInstructions' AS p FROM system_settings WHERE key='company'");
+    return { ...view, paymentInstructions: String(r.rows[0]?.p ?? "") };
+  }
 
   /** Developer API (API key): balance for the key's wallet. */
   async balanceByWalletId(walletId: string) {
