@@ -9,6 +9,7 @@ import { useApp } from "../../../../components/Providers";
 type TicketMessage = { id: string; kind: "public" | "internal"; author: string; body: string; emailDeliveryStatus?: string | null; createdAt: string };
 type Ticket = { id: string; subject: string; status: string; priority: string; requester: string; assignee: string | null; createdAt: string; updatedAt: string };
 type Detail = { ticket: Ticket; messages: TicketMessage[] };
+const ASSISTANT = "ai-assistant@invalid.local";
 const STATUSES = ["open", "pending_customer", "escalated", "resolved", "closed"];
 
 export default function AdminTicketPage() {
@@ -26,7 +27,11 @@ export default function AdminTicketPage() {
     else setErr(errorText(r));
   }, [id]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 10000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
   async function post(action: string, payload: unknown = {}) {
     setBusy(true); setErr("");
@@ -69,8 +74,8 @@ export default function AdminTicketPage() {
             {detail.messages.map((m) => (
               <article key={m.id} className="card" style={m.kind === "internal" ? { borderStyle: "dashed" } : undefined}>
                 <div className="row" style={{ justifyContent: "space-between", gap: "1rem" }}>
-                  <strong>{m.author}</strong>
-                  <span className="muted">{m.kind === "internal" ? t("tk.internal") : t("tk.customerReply")} · {fmtDate(m.createdAt)} {m.emailDeliveryStatus && <span className="chip">{m.emailDeliveryStatus}</span>}</span>
+                  <strong>{m.author === ASSISTANT ? t("tk.fromAssistant") : m.author}</strong>
+                  <span className="muted">{m.kind === "internal" ? t("tk.internal") : t(m.author === detail.ticket.requester ? "tk.fromCustomer" : m.author === ASSISTANT ? "tk.fromAssistant" : "tk.fromStaff")} · {fmtDate(m.createdAt)} {m.emailDeliveryStatus && <span className="chip">{m.emailDeliveryStatus}</span>}</span>
                 </div>
                 <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
               </article>
