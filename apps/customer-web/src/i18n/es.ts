@@ -130,7 +130,7 @@ const es: Dict = {
     promotionalHint: "Crédito concedido por la plataforma.", reservedHint: "Retenido para envíos en curso y liberado si la entrega falla.",
     pendingHint: "Solicitudes de recarga a la espera de un administrador. No se pueden usar hasta que se acrediten.",
     topupTitle: "Solicitar una recarga", amountLabel: "Importe (USD)", amountHint: "Dólares enteros o hasta 2 decimales. El servidor aplica importes mínimos y máximos.",
-    noteLabel: "Nota (opcional)", noteHint: "Hasta 500 caracteres, por ejemplo cómo piensas pagar.", submit: "Solicitar recarga", submitting: "Enviando solicitud",
+    noteLabel: "Método de pago", noteHint: "Por ejemplo Vodafone Cash, InstaPay o transferencia bancaria. Hasta 500 caracteres.", submit: "Contactar con soporte para pagar", submitting: "Enviando solicitud",
     honest: "Una solicitud no te cobra ni añade fondos. Contacta con Soporte para recibir instrucciones de pago manual. Tu saldo se acredita solo después de que un administrador verifique que los fondos han llegado.",
     howToPay: "Cómo pagar",
     requested: "Solicitud de recarga de {amount} registrada. Tu saldo no ha cambiado. Contacta con Soporte para las instrucciones de pago; se acredita solo después de que un administrador verifique los fondos.",

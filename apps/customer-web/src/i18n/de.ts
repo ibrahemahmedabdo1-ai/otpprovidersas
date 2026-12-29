@@ -130,7 +130,7 @@ const de: Dict = {
     promotionalHint: "Von der Plattform gewährtes Guthaben.", reservedHint: "Für laufende Sendungen zurückgehalten und freigegeben, wenn die Zustellung fehlschlägt.",
     pendingHint: "Aufladeanfragen, die auf einen Administrator warten. Erst nach der Gutschrift nutzbar.",
     topupTitle: "Aufladung anfragen", amountLabel: "Betrag (USD)", amountHint: "Ganze Dollar oder bis zu 2 Nachkommastellen. Der Server erzwingt Mindest- und Höchstbeträge.",
-    noteLabel: "Notiz (optional)", noteHint: "Bis zu 500 Zeichen, zum Beispiel wie Sie zahlen möchten.", submit: "Aufladung anfragen", submitting: "Anfrage wird gesendet",
+    noteLabel: "Zahlungsart", noteHint: "Zum Beispiel Vodafone Cash, InstaPay oder Banküberweisung. Bis zu 500 Zeichen.", submit: "Support zum Bezahlen kontaktieren", submitting: "Anfrage wird gesendet",
     honest: "Eine Anfrage belastet Sie nicht und fügt kein Guthaben hinzu. Wenden Sie sich an den Support, um Anweisungen für die manuelle Zahlung zu erhalten. Ihr Guthaben wird erst gutgeschrieben, nachdem ein Administrator geprüft hat, dass das Geld eingegangen ist.",
     howToPay: "So bezahlen Sie",
     requested: "Aufladeanfrage über {amount} erfasst. Ihr Guthaben hat sich nicht geändert. Wenden Sie sich für Zahlungsanweisungen an den Support; die Gutschrift erfolgt erst, nachdem ein Administrator den Zahlungseingang geprüft hat.",
