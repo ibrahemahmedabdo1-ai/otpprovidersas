@@ -2,7 +2,7 @@ import { Logger } from "@nestjs/common";
 import type { DbService } from "../db.service";
 import { writeAudit } from "../common/audit";
 import { redactForAi, requestAiDraft, type AiDraft } from "./ai-client";
-import { DISCLOSURE, HANDOFF, isGeneralQuestion, isSafeToSend, type Lang } from "./auto-reply-rules";
+import { HANDOFF, isGeneralQuestion, isSafeToSend, type Lang } from "./auto-reply-rules";
 
 const log = new Logger("SupportAutoReply");
 export const ASSISTANT_EMAIL = "ai-assistant@invalid.local";
@@ -81,7 +81,8 @@ export async function autoReply(db: DbService, ticketId: string, organizationId:
         log.warn(`Draft unavailable: ${e instanceof Error ? e.message : "unknown"}`);
       }
     }
-    const body = answer ? `${answer.draft}\n\n${DISCLOSURE[lang](answer.employee.name)}` : HANDOFF[lang];
+    // Customers are told about the automated assistant once, in the chat window, not under every message.
+    const body = answer ? answer.draft : HANDOFF[lang];
 
     return await db.tx(async (c) => {
       const open = await c.query("SELECT status FROM tickets WHERE id = $1::uuid FOR UPDATE", [ticketId]);

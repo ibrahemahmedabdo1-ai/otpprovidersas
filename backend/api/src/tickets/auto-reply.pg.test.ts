@@ -33,7 +33,7 @@ test("auto reply answers general questions once and hands the rest to staff", { 
     assert.equal(await autoReply(db, general.t, org, {} as NodeJS.ProcessEnv, good), "skipped");
     const both = await Promise.all([autoReply(db, general.t, org, env, good), autoReply(db, general.t, org, env, good)]);
     assert.deepEqual(both.sort(), ["answered", "skipped"]);
-    assert.match((await bodies(general.t))[1]!, /test API key[\s\S]*AI assistant/);
+    assert.match((await bodies(general.t))[1]!, /test API key/);
     assert.equal(await autoReply(db, general.t, randomUUID(), env, good), "skipped");
 
     await general.say("I want a human please");
