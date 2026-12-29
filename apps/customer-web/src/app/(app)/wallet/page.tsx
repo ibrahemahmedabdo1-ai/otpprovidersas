@@ -1,14 +1,15 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useApp } from "../../../components/Providers";
 import { Alert, Empty, Field, Loading, Money } from "../../../components/ui";
 import { CouponRedeem } from "../../../components/CouponRedeem";
 import { api, errorText, type Deposit, type Tx, type Wallet } from "../../../lib/api";
-import { fmt } from "../../../i18n";
 import { fmtDate, fmtUsd, validAmount } from "../../../lib/format";
 
 export default function WalletPage() {
   const { t, locale } = useApp();
+  const router = useRouter();
   const [w, setW] = useState<Wallet | null>(null);
   const [deps, setDeps] = useState<Deposit[] | null>(null);
   const [txs, setTxs] = useState<Tx[] | null>(null);
@@ -19,7 +20,6 @@ export default function WalletPage() {
   const [note, setNote] = useState("");
   const [amountErr, setAmountErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [okMsg, setOkMsg] = useState("");
 
   const loadAll = useCallback(async () => {
     const [a, b, c] = await Promise.all([
@@ -42,15 +42,15 @@ export default function WalletPage() {
   }
 
   async function request(e: FormEvent) {
-    e.preventDefault(); setErr(""); setOkMsg(""); setAmountErr("");
+    e.preventDefault(); setErr(""); setAmountErr("");
     const a = amount.trim();
     if (!validAmount(a)) { setAmountErr(t.errors.amountFormat); return; }
+    if (!note.trim()) return;
     setBusy(true);
-    const r = await api<{ amountUsd: string }>("POST", "/v1/console/wallet/deposits", { body: { amountUsd: a, note: note.trim() || undefined } });
+    const r = await api<{ amountUsd: string; ticketId: string }>("POST", "/v1/console/wallet/deposits", { body: { amountUsd: a, note: note.trim() || undefined } });
     setBusy(false);
     if (r.ok && r.data) {
-      setOkMsg(fmt(t.wallet.requested, { amount: fmtUsd(r.data.amountUsd, locale) }));
-      setAmount(""); setNote(""); await loadAll();
+      router.push(`/tickets/${r.data.ticketId}`);
     } else if (r.status === 400) setAmountErr(t.errors.amountRange);
     else setErr(errorText(t, r));
   }
@@ -83,14 +83,13 @@ export default function WalletPage() {
             <p dir="auto" style={{ whiteSpace: "pre-wrap" }}>{w.paymentInstructions}</p>
           </div>
         )}
-        {okMsg && <Alert kind="ok">{okMsg}</Alert>}
         <Field label={t.wallet.amountLabel} hint={t.wallet.amountHint} error={amountErr}>
           {(p) => <input {...p} inputMode="decimal" autoComplete="off" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} />}
         </Field>
         <Field label={`${t.wallet.noteLabel}`} hint={t.wallet.noteHint}>
-          {(p) => <input {...p} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}
+          {(p) => <input {...p} required maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
-        <button className="btn" type="submit" disabled={busy || !amount}>{busy ? t.wallet.submitting : t.wallet.submit}</button>
+        <button className="btn" type="submit" disabled={busy || !amount || !note.trim()}>{busy ? t.wallet.submitting : t.wallet.submit}</button>
       </form>
 
       <h2>{t.wallet.depositsTitle}</h2>

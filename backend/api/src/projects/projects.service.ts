@@ -8,6 +8,7 @@ import { cleanIp } from "../common/ip";
 import { newApiKey } from "../common/crypto";
 import { isUuid } from "../auth/validators";
 import { parseProjectName } from "./project-rules";
+import { refreshEmailProviderHealth } from "../otp/email-provider-health";
 
 const MAX_PROJECTS = 20;
 const MAX_ACTIVE_KEYS = 10;
@@ -65,6 +66,7 @@ export class ProjectsService {
     if (mode !== "test" && mode !== "live") throw new BadRequestException({ error: "validation_failed", message: "mode must be 'test' or 'live'" });
     // Live keys need an approved customer verification and an enabled, healthy-by-admin email provider.
     if (mode === "live") {
+      await refreshEmailProviderHealth(this.db);
       const ready = await this.db.pool.query(
         `SELECT (SELECT status FROM customer_verifications WHERE organization_id=$1 ORDER BY created_at DESC LIMIT 1) AS verification,
                 EXISTS (

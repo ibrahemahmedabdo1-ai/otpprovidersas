@@ -14,6 +14,7 @@ import { classifyResendEvent } from "./resend-webhook-rules";
 import { isBillableWhatsAppReceipt, UNBILLED_DELIVERED_RECEIPTS_SQL } from "./whatsapp-receipt-rules";
 import { countryForE164 } from "./phone-country-pricing";
 import { isEmailCustomerSendEnabled } from "./live-send-gates";
+import { refreshEmailProviderHealth } from "./email-provider-health";
 import { enforceSendLimits } from "./send-limits";
 import { builtInOtpTemplate, renderOtpTemplate } from "./otp-template-render";
 
@@ -65,6 +66,7 @@ export class LiveOtpDeliveryService {
     if (!isEmailCustomerSendEnabled(process.env)) throw new ForbiddenException({ error: "channel_not_live" });
     if (!k.emailEnabled) throw new ForbiddenException({ error: "channel_disabled" });
     this.credentials();
+    await refreshEmailProviderHealth(this.db);
 
     const idem = parseIdempotencyKey(idemHeader);
     if (!idem.ok) throw new UnprocessableEntityException({ error: "validation_failed", message: idem.error });
@@ -433,6 +435,7 @@ export class LiveOtpDeliveryService {
   async resend(k: ApiKeyContext, id: string, ip?: string) {
     if (!isEmailCustomerSendEnabled(process.env)) throw new ForbiddenException({ error: "channel_not_live" });
     this.credentials();
+    await refreshEmailProviderHealth(this.db);
     const result = await this.db.pool.query(
       `SELECT r.*,d.status AS last_delivery_status,d.attempt_no,p.id AS provider_id,p.cost_micro_usd,pr.id AS price_id,pr.unit_price_micro_usd
        FROM otp_requests r

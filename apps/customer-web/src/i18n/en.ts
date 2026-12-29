@@ -129,7 +129,7 @@ const en = {
     promotionalHint: "Credit granted by the platform.", reservedHint: "Held for sends in progress and released if delivery fails.",
     pendingHint: "Top-up requests waiting for an administrator. Not spendable until credited.",
     topupTitle: "Request a top-up", amountLabel: "Amount (USD)", amountHint: "Whole dollars or up to 2 decimals. The server enforces minimum and maximum amounts.",
-    noteLabel: "Note (optional)", noteHint: "Up to 500 characters, for example how you plan to pay.", submit: "Request top-up", submitting: "Sending request",
+    noteLabel: "Payment method", noteHint: "For example Vodafone Cash, InstaPay or bank transfer. Up to 500 characters.", submit: "Contact support to pay", submitting: "Sending request",
     honest: "A request does not charge you and does not add funds. Contact Support to receive manual payment instructions. Your balance is credited only after an administrator verifies that the funds have arrived.",
     howToPay: "How to pay",
     requested: "Top-up request of {amount} recorded. Your balance has not changed. Contact Support for payment instructions; it is credited only after an administrator verifies the funds.",
