@@ -132,6 +132,7 @@ const es: Dict = {
     topupTitle: "Solicitar una recarga", amountLabel: "Importe (USD)", amountHint: "Dólares enteros o hasta 2 decimales. El servidor aplica importes mínimos y máximos.",
     noteLabel: "Nota (opcional)", noteHint: "Hasta 500 caracteres, por ejemplo cómo piensas pagar.", submit: "Solicitar recarga", submitting: "Enviando solicitud",
     honest: "Una solicitud no te cobra ni añade fondos. Contacta con Soporte para recibir instrucciones de pago manual. Tu saldo se acredita solo después de que un administrador verifique que los fondos han llegado.",
+    howToPay: "Cómo pagar",
     requested: "Solicitud de recarga de {amount} registrada. Tu saldo no ha cambiado. Contacta con Soporte para las instrucciones de pago; se acredita solo después de que un administrador verifique los fondos.",
     depositsTitle: "Solicitudes de recarga", depositsEmpty: "Aún no hay solicitudes de recarga.", colAmount: "Importe", colStatus: "Estado", colRequested: "Solicitada", colDecided: "Resuelta", colNote: "Nota",
     statusRequested: "Solicitada", statusUnderReview: "En revisión", statusApproved: "Aprobada", statusRejected: "Rechazada", statusUnknown: "Desconocido",

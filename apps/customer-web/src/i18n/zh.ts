@@ -132,6 +132,7 @@ const zh: Dict = {
     topupTitle: "申请充值", amountLabel: "金额（美元）", amountHint: "整数美元或最多两位小数。最小和最大金额由服务器校验。",
     noteLabel: "备注（可选）", noteHint: "最多 500 个字符，例如您计划的付款方式。", submit: "申请充值", submitting: "正在提交申请",
     honest: "申请不会扣款，也不会增加余额。请联系支持获取人工付款说明。只有在管理员核实款项已到账后，余额才会入账。",
+    howToPay: "付款方式",
     requested: "已记录 {amount} 的充值申请。您的余额没有变化。请联系支持获取付款说明；只有管理员核实款项到账后才会入账。",
     depositsTitle: "充值申请", depositsEmpty: "还没有充值申请。", colAmount: "金额", colStatus: "状态", colRequested: "申请时间", colDecided: "处理时间", colNote: "备注",
     statusRequested: "已申请", statusUnderReview: "审核中", statusApproved: "已批准", statusRejected: "已拒绝", statusUnknown: "未知",

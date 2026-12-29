@@ -77,6 +77,12 @@ export default function WalletPage() {
       <form className="card" onSubmit={request} noValidate>
         <h2>{t.wallet.topupTitle}</h2>
         <Alert kind="info">{t.wallet.honest}</Alert>
+        {w?.paymentInstructions && (
+          <div style={{ marginBottom: "1rem" }}>
+            <strong>{t.wallet.howToPay}</strong>
+            <p dir="auto" style={{ whiteSpace: "pre-wrap" }}>{w.paymentInstructions}</p>
+          </div>
+        )}
         {okMsg && <Alert kind="ok">{okMsg}</Alert>}
         <Field label={t.wallet.amountLabel} hint={t.wallet.amountHint} error={amountErr}>
           {(p) => <input {...p} inputMode="decimal" autoComplete="off" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} />}

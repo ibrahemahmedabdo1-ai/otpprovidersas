@@ -349,13 +349,18 @@ export class CatalogService {
       if (v.length > max || /[<>]/.test(v)) bad({ [k]: `up to ${max} characters, no < or >` });
       return v;
     };
-    const value = { legalName: t("legalName", 120), address: t("address", 400), email: t("email", 120), phone: t("phone", 40) };
+    const value = { legalName: t("legalName", 120), address: t("address", 400), email: t("email", 120), phone: t("phone", 40), paymentInstructions: t("paymentInstructions", 1000) };
     if (value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) bad({ email: "not a valid email" });
     await this.db.pool.query("INSERT INTO system_settings(key,value,updated_by,updated_at) VALUES ('company',$1::jsonb,$2,now()) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_by=EXCLUDED.updated_by, updated_at=now()", [JSON.stringify(value), c.userId]);
     await writeAudit(this.db.pool, { actorId: c.userId, action: "company.updated", subjectType: "setting", subjectId: "company", ip });
     return { ok: true };
   }
-  async company(c: AuthContext) { this.staff(c); return this.publicCompany(); }
+  async company(c: AuthContext) {
+    this.staff(c);
+    // Payment details are for signed-in customers and admins only, never the public footer.
+    const r = await this.db.pool.query("SELECT value->>'paymentInstructions' AS p FROM system_settings WHERE key='company'");
+    return { ...(await this.publicCompany()), paymentInstructions: String(r.rows[0]?.p ?? "") };
+  }
 
   async tickets(c: AuthContext) {
     this.staff(c);
