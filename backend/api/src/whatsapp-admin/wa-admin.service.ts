@@ -97,6 +97,18 @@ export class WhatsAppAdminService {
     return (r.data as Array<Record<string, unknown>>).map((d) => ({ id: d.id, label: d.label, state: d.state, routingEligible: d.routing_eligible === true, lastActivityAt: d.last_activity_at ?? null }));
   }
 
+  /** Super Admin only: register another phone. It stays out of customer routing until enabled. */
+  async addDevice(ctx: AuthContext, body: unknown, ip?: string) {
+    if (ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });
+    const raw = (body as { label?: unknown } | null)?.label;
+    const label = typeof raw === "string" ? raw.trim() : "";
+    if (label.length < 2 || label.length > 40 || !/^[\p{L}\p{N} _.-]+$/u.test(label)) throw new BadRequestException({ error: "validation_failed" });
+    const r = await this.gateway("/admin/devices", "POST", { label });
+    if (r.status !== 201 || typeof r.data.id !== "string") throw new ServiceUnavailableException({ error: "gateway_error", status: r.status });
+    await writeAudit(this.db.pool, { actorId: ctx.userId, action: "admin.whatsapp_device_added", subjectType: "whatsapp_device", subjectId: r.data.id, ip: cleanIp(ip), meta: { label } });
+    return { id: r.data.id, label };
+  }
+
   /** Only the Super Admin can explicitly mark a connected linked device eligible for customer routing. */
   async setRouting(ctx: AuthContext, deviceId: string, body: unknown, ip?: string) {
     if (ctx.role !== "super_admin") throw new ForbiddenException({ error: "forbidden" });

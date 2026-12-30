@@ -185,7 +185,7 @@ async function start(id:string){
     if(generations.get(id)!==token)return;
     live.set(id,{state:"connected",qr:null});
     await sql`UPDATE wa_gateway_devices SET state='connected',qr_data_url=NULL,last_activity_at=now(),last_error=NULL WHERE id=${id}::uuid`;
-    await sql`UPDATE whatsapp_devices SET state='connected',routing_eligible=false,last_activity_at=now(),last_error=NULL,updated_at=now() WHERE id=${id}::uuid`;
+    await sql`UPDATE whatsapp_devices SET state='connected',last_activity_at=now(),last_error=NULL,updated_at=now() WHERE id=${id}::uuid`;
    }
    if(u.connection==="close"){
     // Save the credentials produced by QR pairing before reconnecting. Baileys
@@ -196,7 +196,7 @@ async function start(id:string){
     const st=code===DisconnectReason.loggedOut?"logged_out":"disconnected";
     live.set(id,{state:st,qr:null});
     await sql`UPDATE wa_gateway_devices SET state=${st},qr_data_url=NULL,last_activity_at=now(),last_error=${String(code||"connection_closed")} WHERE id=${id}::uuid`;
-    await sql`UPDATE whatsapp_devices SET state=${st==="logged_out"?"error":"disconnected"},routing_eligible=false,last_activity_at=now(),last_error=${String(code||"connection_closed")},updated_at=now() WHERE id=${id}::uuid`;
+    await sql`UPDATE whatsapp_devices SET state=${st==="logged_out"?"error":"disconnected"},routing_eligible=(routing_eligible AND ${st!=="logged_out"}),last_activity_at=now(),last_error=${String(code||"connection_closed")},updated_at=now() WHERE id=${id}::uuid`;
     if(code!==DisconnectReason.loggedOut && code!==DisconnectReason.connectionReplaced){
      const t=setTimeout(()=>{
       if(generations.get(id)===token&&sockets.get(id)===sock)start(id).catch(()=>{});

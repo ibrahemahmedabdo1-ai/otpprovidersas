@@ -540,6 +540,20 @@ paths:
         "200": {description: OK}
         "403": {description: Not allowed, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "503": {description: Gateway unavailable or not configured, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    post:
+      tags: ["Admin"]
+      summary: "Super Admin only: register another WhatsApp phone; it is not used for customers until its route is enabled"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [label], properties: {label: {type: string}}}
+      responses:
+        "201": {description: Device added}
+        "400": {description: Validation failed}
+        "403": {description: Super Admin only}
+        "503": {description: Gateway unavailable or not configured}
   /v1/admin/whatsapp/storage-health:
     get:
       tags: ["Admin"]
