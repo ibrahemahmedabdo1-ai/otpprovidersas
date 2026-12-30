@@ -9,6 +9,7 @@ export class WhatsAppAdminController {
   constructor(private readonly wa: WhatsAppAdminService) {}
   @Get("pairing-link") pairingLink(@Req() req: AuthedRequest) { return this.wa.pairingLink(req.auth!); }
   @Get("devices") devices(@Req() req: AuthedRequest) { return this.wa.devices(req.auth!); }
+  @Post("devices") @HttpCode(201) addDevice(@Body() body: unknown, @Req() req: AuthedRequest) { return this.wa.addDevice(req.auth!, body, req.ip); }
   @Patch("devices/:deviceId/routing") setRouting(@Param("deviceId") id: string, @Body() body: unknown, @Req() req: AuthedRequest) { return this.wa.setRouting(req.auth!, id, body, req.ip); }
   @Post("test-send") @HttpCode(202) testSend(@Body() body: unknown, @Req() req: AuthedRequest) { return this.wa.testSend(req.auth!, body, req.ip); }
   @Get("test-jobs/:jobId") testJob(@Param("jobId") id: string, @Req() req: AuthedRequest) { return this.wa.testJob(req.auth!, id); }

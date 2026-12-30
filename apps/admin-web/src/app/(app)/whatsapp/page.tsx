@@ -18,6 +18,7 @@ export default function WhatsAppPage() {
   const [rc, setRc] = useState<Receipt | null>(null);
   const [pairingUrl, setPairingUrl] = useState("");
   const [pairingBusy, setPairingBusy] = useState(false);
+  const [label, setLabel] = useState("");
   const load = useCallback(async () => {
     const r = await api<Device[]>("GET", "/v1/admin/whatsapp/devices");
     if (r.ok && r.data) { setDevices(r.data); setErr(""); if (!deviceId && r.data[0]) setDeviceId(r.data[0].id); }
@@ -30,6 +31,13 @@ export default function WhatsAppPage() {
     setPairingBusy(false);
     if (r.ok && r.data?.url) setPairingUrl(r.data.url);
     else setErr(ERR[(r.data as unknown as { error?: string })?.error ?? ""] ?? "Could not create the secure WhatsApp pairing link. Check the gateway token and pairing configuration.");
+  }
+  async function addDevice() {
+    setErr(""); setMsg(""); setBusy(true);
+    const r = await api("POST", "/v1/admin/whatsapp/devices", { label });
+    setBusy(false);
+    if (r.ok) { setLabel(""); setMsg("Device added. Open the pairing page, choose it from the list and scan its QR code, then enable its route."); await load(); }
+    else setErr("Could not add the device. Use 2 to 40 letters or numbers.");
   }
   async function setRouting(d: Device) {
     setErr(""); setMsg("");
@@ -91,6 +99,7 @@ export default function WhatsAppPage() {
     <>
       <div className="pagehead"><h1>{t("nav.whatsapp")}</h1><p>Link the WhatsApp device, inspect connection health, run allow-listed admin tests and verify delivery receipts. Customer sending stays disabled until delivery receipts and billing are verified.</p></div>
       {user?.role === "super_admin" && <section className="card"><h2>Link / pair WhatsApp device</h2><p className="hint">Generate the protected pairing page, then scan its QR code from WhatsApp → Linked devices → Link a device. The link is secret; share it only with trusted admins.</p><button type="button" className="btn" disabled={pairingBusy} onClick={() => void getPairingLink()}>{pairingBusy ? "Preparing link…" : "Open WhatsApp pairing page"}</button>{pairingUrl && <p><a href={pairingUrl} target="_blank" rel="noreferrer">Open secure WhatsApp QR pairing page</a></p>}</section>}
+      {user?.role === "super_admin" && <form className="card" onSubmit={(e) => { e.preventDefault(); void addDevice(); }}><h2>Add another phone</h2><p className="hint">Messages are shared between all connected devices whose route is enabled. If one drops, the others take over.</p><label>Device name <input value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} /></label> <button type="submit" className="btn" disabled={busy || label.trim().length < 2}>Add device</button></form>}
       {err && <Alert kind="error">{err}</Alert>}
       {msg && <Alert kind="ok">{msg}</Alert>}
       {devices === null ? <Loading /> : devices.length === 0 ? <Empty title="No devices" body="No linked device was returned by the gateway." /> : (

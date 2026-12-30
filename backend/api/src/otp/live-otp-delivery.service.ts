@@ -14,6 +14,7 @@ import { classifyResendEvent } from "./resend-webhook-rules";
 import { isBillableWhatsAppReceipt, UNBILLED_DELIVERED_RECEIPTS_SQL } from "./whatsapp-receipt-rules";
 import { countryForE164 } from "./phone-country-pricing";
 import { isEmailCustomerSendEnabled } from "./live-send-gates";
+import { neverSent, sendFailingOver, WA_ROTATION_SQL } from "./whatsapp-rotation";
 import { refreshEmailProviderHealth } from "./email-provider-health";
 import { enforceSendLimits } from "./send-limits";
 import { builtInOtpTemplate, renderOtpTemplate } from "./otp-template-render";
@@ -205,12 +206,8 @@ export class LiveOtpDeliveryService {
 
     const recipientHash = hmacHex(this.cfg.otpPepper, `recipient:whatsapp:${to}`);
 
-    const deviceResult = await this.db.pool.query(
-      "SELECT id FROM whatsapp_devices WHERE provider_id=$1 AND state='connected' AND routing_eligible=true ORDER BY priority DESC,created_at LIMIT 1",
-      [provider.id]
-    );
-    const device = deviceResult.rows[0];
-    if (!device) throw new ServiceUnavailableException({ error: "whatsapp_route_unavailable" });
+    const devices = (await this.db.pool.query(WA_ROTATION_SQL, [provider.id])).rows.map((d) => String(d.id));
+    if (!devices.length) throw new ServiceUnavailableException({ error: "whatsapp_route_unavailable" });
 
     const requestHash = sha256(`whatsapp|${to}`);
     const id = randomUUID(), deliveryId = randomUUID(), code = generateOtp(k.otpLength);
@@ -236,7 +233,7 @@ export class LiveOtpDeliveryService {
       );
       await c.query(
         "INSERT INTO otp_deliveries(id,otp_request_id,provider_id,attempt_no,status,cost_micro_usd,price_id,routing_explanation) VALUES($1,$2,$3,1,'queued',$4,$5,$6::jsonb)",
-        [deliveryId,id,provider.id,provider.cost_micro_usd,price.id,json({strategy:provider.project_priority===null?"global_priority":"project_rules",reason:"Connected and routing-eligible WhatsApp linked device",projectPriority:provider.project_priority??null,projectWeight:provider.project_weight??null})]
+        [deliveryId,id,provider.id,provider.cost_micro_usd,price.id,json({strategy:provider.project_priority===null?"global_priority":"project_rules",reason:"Connected and routing-eligible WhatsApp linked device",projectPriority:provider.project_priority??null,projectWeight:provider.project_weight??null,deviceId:devices[0]})]
       );
       await c.query("SELECT reserve_for_delivery($1,$2,$3)", [k.walletId,deliveryId,price.unit_price_micro_usd]);
       const response = { id,channel:"whatsapp",status:"pending",mode:"live",deliveryStatus:"queued" };
@@ -252,13 +249,16 @@ export class LiveOtpDeliveryService {
     const message = waTemplate.body;
     type GatewayFetchResponse = { status: number; json(): Promise<unknown> };
     try {
-      const response = (await fetch(gatewayUrl + "/v1/send", {
-        method:"POST",
-        headers:{authorization:"Bearer "+gatewayToken,"content-type":"application/json"},
-        body:json({to,deviceId:String(device.id),deliveryId,requestId:id,message}),
-        signal:AbortSignal.timeout(15000)
-      })) as unknown as GatewayFetchResponse;
-      const payload = await response.json().catch(()=>({})) as Record<string,unknown>;
+      const { response, payload } = await sendFailingOver(devices, async (deviceId, attempt) => {
+        if (attempt > 0) await this.db.pool.query("UPDATE otp_deliveries SET routing_explanation=routing_explanation || $2::jsonb WHERE id=$1", [deliveryId, json({ deviceId, failover: attempt })]);
+        const response = (await fetch(gatewayUrl + "/v1/send", {
+          method:"POST",
+          headers:{authorization:"Bearer "+gatewayToken,"content-type":"application/json"},
+          body:json({to,deviceId,deliveryId,requestId:id,message}),
+          signal:AbortSignal.timeout(15000)
+        })) as unknown as GatewayFetchResponse;
+        return { response, payload: await response.json().catch(()=>({})) as Record<string,unknown> };
+      });
       const messageId = safeString(payload.messageId);
       if (response.status === 202 && payload.accepted === true && messageId) {
         await this.db.pool.query(
@@ -267,7 +267,7 @@ export class LiveOtpDeliveryService {
         );
         return {status:202,body:{id,channel:"whatsapp",status:"pending",mode:"live",deliveryStatus:"submitted"}};
       }
-      if (response.status >= 500) {
+      if (response.status >= 500 && !neverSent(response.status, payload)) {
         await this.db.pool.query(
           "UPDATE otp_deliveries SET status='unknown',provider_message_id=NULLIF($2,''),provider_response=$3::jsonb,updated_at=now() WHERE id=$1",
           [deliveryId,messageId,json({gatewayStatus:response.status,error:safeString(payload.error)})]
