@@ -18,6 +18,7 @@ export default function TicketPage() {
   const [draftBusy, setDraftBusy] = useState(false);
   const [aiDraftInfo, setAiDraftInfo] = useState("");
   const [internal, setInternal] = useState(false);
+  const [diagnosis, setDiagnosis] = useState("");
   const [busy, setBusy] = useState(false);
   const [tr, setTr] = useState<TranslationStatus | null>(null);
   const [showOrig, setShowOrig] = useState<Record<string, boolean>>({});
@@ -54,17 +55,19 @@ export default function TicketPage() {
   }
   async function prefs(p: { enabled?: boolean; language?: string }) { const r = await api<TranslationStatus>("PATCH", "/v1/support/translation", p); if (r.ok && r.data) { setTr(r.data); asked.current = ""; } else setErr("Could not save your translation setting."); }
   async function ticketTr(p: { enabled?: boolean; customerLanguage?: string | null }) { setBusy(true); const r = await api("POST", `/v1/support/translation/tickets/${id}/settings`, p); setBusy(false); if (r.ok) { asked.current = ""; await load(); } else setErr("Could not save the conversation setting."); }
-  async function draftWithAi() {
-    if (!d || internal) return;
+  async function draftWithAi(purpose: "reply" | "payment" | "delivery") {
+    if (!d || (internal && purpose !== "delivery")) return;
     setErr("");
     setDraftBusy(true);
     const r = await api<{ draft: string; language: string; employee: { name: string; role: string }; humanReviewRequired: boolean }>(
       "POST",
       `/v1/support/tickets/${id}/ai-draft`,
-      {},
+      { purpose },
     );
     setDraftBusy(false);
     if (!r.ok || !r.data) { setErr(errorText(r)); return; }
+    // The delivery note is for staff, so it never goes into the reply box.
+    if (purpose === "delivery") { setDiagnosis(`${r.data.employee.name} (${r.data.employee.role}):\n${r.data.draft}`); return; }
     setInternal(false);
     setBody(r.data.draft);
     setAiDraftInfo(`AI draft by ${r.data.employee.name} (${r.data.employee.role}) · language: ${r.data.language}. Review and edit before sending.`);
@@ -121,10 +124,13 @@ export default function TicketPage() {
           <div className="card">
             <div className="field"><label htmlFor="b">{internal ? "Internal note (customers never see this)" : "Reply to customer"}</label><textarea id="b" rows={4} maxLength={5000} value={body} onChange={(e) => setBody(e.target.value)} /></div>
             {aiDraftInfo && <p className="hint" role="status">{aiDraftInfo}</p>}
+            {diagnosis && <div className="card" style={{ borderStyle: "dashed" }}><p className="muted">For staff only — not sent to the customer</p><p dir="auto" style={{ whiteSpace: "pre-wrap", margin: 0 }}>{diagnosis}</p></div>}
             <label className="row" style={{ margin: ".4rem 0" }}><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal note only</label>
             <p className="hint">Never ask for or paste passwords, API keys, one-time codes or recovery codes.</p>
             <div className="row" style={{ gap: ".5rem", flexWrap: "wrap" }}>
-              {!internal && <button className="btn ghost" disabled={busy || draftBusy} onClick={() => void draftWithAi()}>{draftBusy ? "Generating draft…" : "Draft reply with AI"}</button>}
+              {!internal && <button className="btn ghost" disabled={busy || draftBusy} onClick={() => void draftWithAi("reply")}>{draftBusy ? "Generating draft…" : "Draft reply with AI"}</button>}
+              {!internal && <button className="btn ghost" disabled={busy || draftBusy} onClick={() => void draftWithAi("payment")}>Payment draft (finance)</button>}
+              <button className="btn ghost" disabled={busy || draftBusy} onClick={() => void draftWithAi("delivery")}>Why did sending fail?</button>
               <button className="btn" disabled={busy || !body.trim()} onClick={() => void send()}>{internal ? "Add note" : "Send reply"}</button>
             </div>
           </div>

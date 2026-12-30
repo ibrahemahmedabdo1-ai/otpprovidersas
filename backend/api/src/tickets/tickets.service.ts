@@ -1,4 +1,6 @@
-import { AiDraftError, redactForAi, requestAiDraft } from "./ai-client";
+import { AiDraftError, redactForAi, requestAiDraft, type AiPurpose } from "./ai-client";
+import { deliverySummary } from "./delivery-summary";
+import { triageTicket } from "./triage";
 import { autoReply } from "./auto-reply";
 import { alertStaffOfNewTicket } from "./staff-ticket-alert";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
@@ -259,8 +261,10 @@ export class TicketsService {
     };
   }
 
-  async aiDraft(ctx: AuthContext, ticketId: string) {
+  async aiDraft(ctx: AuthContext, ticketId: string, body?: unknown) {
     this.staff(ctx);
+    const asked = (body as { purpose?: unknown } | null)?.purpose;
+    const purpose: AiPurpose = asked === "payment" || asked === "delivery" ? asked : "reply";
     const snapshot = await this.staffGet(ctx, ticketId);
     const publicMessages = snapshot.messages
       .filter((m) => m.kind === "public")
@@ -273,7 +277,9 @@ export class TicketsService {
 
     if (!publicMessages.length) throw new BadRequestException({ error: "ticket_has_no_public_context" });
     try {
-      const got = await requestAiDraft({ subject: String(snapshot.ticket.subject ?? ""), customerLanguage: snapshot.ticket.customerLanguage, messages: publicMessages });
+      const context = purpose === "delivery" ? await deliverySummary(this.db, this.id(ticketId)) : undefined;
+      const got = await requestAiDraft({ purpose, context, subject: String(snapshot.ticket.subject ?? ""), customerLanguage: snapshot.ticket.customerLanguage, messages: publicMessages });
+      if (purpose !== "reply" && got.purpose !== purpose) throw new AiDraftError("ai_draft_purpose_not_supported");
       return { ...got, humanReviewRequired: true, execution: "draft_only" };
     } catch (e) {
       if (e instanceof AiDraftError) throw new ServiceUnavailableException({ error: e.message });
@@ -284,6 +290,8 @@ export class TicketsService {
   /** Called by the chat after a customer message: answers general questions, hands the rest to staff. */
   async assist(ctx: AuthContext, ticketId: string) {
     const result = await autoReply(this.db, this.id(ticketId), this.org(ctx));
+    // After answering, so a raised priority does not stop a general question from being answered.
+    await triageTicket(this.db, this.id(ticketId), this.org(ctx));
     return { result };
   }
 
