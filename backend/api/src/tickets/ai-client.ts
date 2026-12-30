@@ -1,6 +1,7 @@
 /** Call to the AI Workforce drafting endpoint. Ticket text is redacted before it leaves the platform. */
 export type DraftMessage = { speaker: "customer" | "support"; body: string };
-export type AiDraft = { draft: string; language: string; employee: { name: string; role: string }; model: string | null };
+export type AiPurpose = "reply" | "triage" | "payment" | "delivery";
+export type AiDraft = { draft: string; language: string; employee: { name: string; role: string }; model: string | null; purpose?: AiPurpose; priority?: string };
 export class AiDraftError extends Error {}
 
 export const redactForAi = (value: string): string => value
@@ -12,7 +13,7 @@ export const redactForAi = (value: string): string => value
   .replace(/\b\d{4,8}\b/g, "[REDACTED CODE]")
   .slice(0, 1600);
 
-export async function requestAiDraft(payload: { subject: string; customerLanguage: string | null; messages: DraftMessage[] }, env: NodeJS.ProcessEnv = process.env): Promise<AiDraft> {
+export async function requestAiDraft(payload: { subject: string; customerLanguage: string | null; messages: DraftMessage[]; purpose?: AiPurpose; context?: string }, env: NodeJS.ProcessEnv = process.env): Promise<AiDraft> {
   const token = env.AI_WORKFORCE_SUPPORT_TOKEN ?? "";
   const endpoint = env.AI_WORKFORCE_SUPPORT_URL ?? "https://ai-workforce-free.vercel.app/api/support-draft";
   if (!token) throw new AiDraftError("ai_draft_not_configured");
@@ -42,5 +43,8 @@ export async function requestAiDraft(payload: { subject: string; customerLanguag
       role: typeof employee.role === "string" ? employee.role : "Support",
     },
     model: typeof data.model === "string" ? data.model : null,
+    // An endpoint that does not know the purpose answers with a customer reply and omits this field.
+    purpose: typeof data.purpose === "string" ? data.purpose as AiPurpose : "reply",
+    priority: typeof data.priority === "string" ? data.priority : undefined,
   };
 }
