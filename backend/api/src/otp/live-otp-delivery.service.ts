@@ -15,7 +15,7 @@ import { isBillableWhatsAppReceipt, UNBILLED_DELIVERED_RECEIPTS_SQL } from "./wh
 import { countryForE164 } from "./phone-country-pricing";
 import { isEmailCustomerSendEnabled } from "./live-send-gates";
 import { neverSent, sendFailingOver, WA_ROTATION_SQL } from "./whatsapp-rotation";
-import { refreshEmailProviderHealth } from "./email-provider-health";
+import { refreshEmailProviderHealth, refreshWhatsAppProviderHealth } from "./email-provider-health";
 import { enforceSendLimits } from "./send-limits";
 import { builtInOtpTemplate, renderOtpTemplate } from "./otp-template-render";
 
@@ -167,6 +167,7 @@ export class LiveOtpDeliveryService {
     const idem = parseIdempotencyKey(idemHeader);
     if (!idem.ok) throw new UnprocessableEntityException({ error: "validation_failed", message: idem.error });
 
+    await refreshWhatsAppProviderHealth(this.db);
     const providerResult = await this.db.pool.query(
       `SELECT p.id,p.cost_micro_usd,p.config->>'gateway_url' AS gateway_url,
         p.config->>'customer_sending_enabled' AS customer_sending_enabled,p.config->>'delivery_receipts' AS delivery_receipts,
