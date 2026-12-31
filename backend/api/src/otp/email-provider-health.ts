@@ -74,7 +74,12 @@ export async function refreshWhatsAppProviderHealth(db: DbService, env: Record<s
     );
     for (const row of stale.rows) {
       const started = Date.now();
-      const result = await probeWhatsAppGateway(String(row.url ?? ""));
+      let result = await probeWhatsAppGateway(String(row.url ?? ""));
+      if (result.status === "healthy") {
+        // A ready gateway still cannot send until at least one linked phone is connected and enabled.
+        const device = await db.pool.query("SELECT 1 FROM whatsapp_devices WHERE provider_id=$1 AND state='connected' AND routing_eligible=true LIMIT 1", [row.id]);
+        if (!device.rows.length) result = { status: "degraded", detail: "no_enabled_phone" };
+      }
       await db.pool.query(
         "INSERT INTO provider_health(provider_id,status,success_rate,p95_latency_ms,circuit_state,detail) VALUES ($1,$2,$3,$4,$5,$6)",
         [row.id, result.status, result.status === "healthy" ? 1 : result.status === "down" ? 0 : null, Date.now() - started, result.status === "down" ? "open" : "closed", result.detail],
