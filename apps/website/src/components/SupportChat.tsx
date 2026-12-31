@@ -1,5 +1,6 @@
 "use client";
 
+import { UI } from "../i18n/ui";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Locale = "en" | "ar" | "ru" | "es" | "de" | "zh";
@@ -147,7 +148,7 @@ export default function SupportChat({ locale, registerUrl }: { locale: Locale; r
               <div className="support-start">
                 <div className="support-user">{user.email}</div>
                 <h3>{c.previous}</h3>
-                {tickets.length ? <ul className="support-ticket-list">{tickets.map(t=><li key={t.id}><button type="button" onClick={()=>setTicketId(t.id)}><span>{t.subject}</span><small>{t.status}</small></button></li>)}</ul> : <p className="support-muted">{c.empty}</p>}
+                {tickets.length ? <ul className="support-ticket-list">{tickets.map(t=><li key={t.id}><button type="button" onClick={()=>setTicketId(t.id)}><span>{t.subject}</span><small>{UI[locale].status[t.status as keyof (typeof UI)["en"]["status"]] ?? t.status}</small></button></li>)}</ul> : <p className="support-muted">{c.empty}</p>}
                 <form className="support-form" onSubmit={createTicket}>
                   <h3>{c.newChat}</h3>
                   <label>{c.subject}<input value={subject} onChange={e=>setSubject(e.target.value)} maxLength={150} minLength={3} required /></label>

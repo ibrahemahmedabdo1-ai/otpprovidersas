@@ -28,7 +28,7 @@ const de: Landing = {
     unit: "Guthaben-Aufladung", custom: "Individuell", popular: "Am beliebtesten",
     items: [
       { name: "Starter", blurb: "Zum Ausprobieren und für kleine Apps.", features: ["Testschlüssel und Sandbox", "E-Mail-OTP", "Nutzungsbasiert vom Guthaben", "Support-Tickets"], cta: "Loslegen" },
-      { name: "Growth", blurb: "Für Produkte mit echtem Registrierungsverkehr.", features: ["Alles aus Starter", "Signierte Webhooks", "WhatsApp-OTP nach Prüfung", "Nutzungs- und Guthaben-Dashboard"], cta: "Loslegen" },
+      { name: "Growth", blurb: "Für Produkte mit echtem Registrierungsverkehr.", features: ["Alles aus Starter", "Signierte Webhooks", "WhatsApp-OTP nach Gerätekopplung, Verbindungstest und Aktivierung für das Projekt", "Nutzungs- und Guthaben-Dashboard"], cta: "Loslegen" },
       { name: "Enterprise", blurb: "Für hohe Volumen und besondere Anforderungen.", features: ["Individuelle Volumen", "Schriftlich vereinbarte Preise", "Persönliches Onboarding", "Unterstützung bei Sicherheitsprüfungen"], cta: "Kontakt aufnehmen" },
     ],
     note: "Das Guthaben wird gutgeschrieben, nachdem ein Administrator Ihre Zahlung geprüft hat. Preise pro Nachricht zeigt die Konsole.",
@@ -55,7 +55,7 @@ const de: Landing = {
   faqTitle: "Klare Antworten",
   faq: [
     { q: "Kann ich heute echte Nachrichten senden?", a: "Sie können alles sofort in der Sandbox testen, ohne dass etwas gesendet oder abgerechnet wird. Der echte Versand wird pro Konto nach Einrichtung und Prüfung freigeschaltet." },
-    { q: "Welche Kanäle werden unterstützt?", a: "E-Mail-OTP und WhatsApp-OTP. E-Mail ist der Standardkanal; WhatsApp wird pro Projekt nach einer Prüfung aktiviert." },
+    { q: "Welche Kanäle werden unterstützt, und wie funktioniert WhatsApp?", a: "Wir unterstützen E-Mail-OTP und WhatsApp-OTP. WhatsApp nutzt ein per QR-Code verknüpftes Gerät; die Kanaleinstellungen werden im Admin-Dashboard verwaltet. WhatsApp wird für ein Projekt aktiviert, nachdem das Gerät gekoppelt und die Verbindung getestet wurde. Der laufende Versand hängt von der Geräteverbindung, dem Kontostatus und den Richtlinien von WhatsApp ab." },
     { q: "Wie wird abgerechnet?", a: "Über ein Prepaid-Guthaben in USD und nur bei bestätigter Zustellung. Die Preise legt der Plattform-Administrator fest." },
     { q: "Wer kann mein Guthaben ändern?", a: "Nur ein Administrator, nachdem er den Zahlungseingang unabhängig geprüft hat. Der Support kann weder Einzahlungen freigeben noch Salden ändern." },
   ],

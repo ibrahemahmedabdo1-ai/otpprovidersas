@@ -28,7 +28,7 @@ const es: Landing = {
     unit: "recarga del monedero", custom: "A medida", popular: "Más popular",
     items: [
       { name: "Inicial", blurb: "Para probar y para apps pequeñas.", features: ["Claves de prueba y sandbox", "OTP por correo", "Pago por uso desde tu monedero", "Tickets de soporte"], cta: "Empezar" },
-      { name: "Crecimiento", blurb: "Para productos con registros reales.", features: ["Todo lo de Inicial", "Webhooks firmados", "OTP por WhatsApp tras la revisión", "Panel de uso y monedero"], cta: "Empezar" },
+      { name: "Crecimiento", blurb: "Para productos con registros reales.", features: ["Todo lo de Inicial", "Webhooks firmados", "OTP por WhatsApp tras vincular el dispositivo, probar la conexión y activar el canal para el proyecto", "Panel de uso y monedero"], cta: "Empezar" },
       { name: "Enterprise", blurb: "Para grandes volúmenes y necesidades especiales.", features: ["Volúmenes a medida", "Tarifas acordadas por escrito", "Incorporación dedicada", "Apoyo en la revisión de seguridad"], cta: "Contáctanos" },
     ],
     note: "El crédito se añade cuando un administrador verifica tu pago. Las tarifas por mensaje se muestran en la consola.",
@@ -55,7 +55,7 @@ const es: Landing = {
   faqTitle: "Respuestas claras",
   faq: [
     { q: "¿Puedo enviar mensajes reales hoy?", a: "Puedes probarlo todo en el sandbox ahora mismo, sin enviar nada ni cobrarte. El envío real se activa por cuenta tras la configuración y la revisión." },
-    { q: "¿Qué canales se admiten?", a: "OTP por correo y OTP por WhatsApp. El correo es el canal predeterminado; WhatsApp se activa por proyecto tras la revisión." },
+    { q: "¿Qué canales se admiten y cómo funciona WhatsApp?", a: "Admitimos OTP por correo y OTP por WhatsApp. WhatsApp usa un dispositivo vinculado mediante un código QR, y la configuración del canal se gestiona en el panel de administración. WhatsApp se activa para un proyecto después de vincular el dispositivo y probar la conexión. El envío continuado depende de la conectividad del dispositivo, el estado de la cuenta y las políticas de WhatsApp." },
     { q: "¿Cómo se factura?", a: "Desde un monedero prepago en USD y solo cuando se confirma la entrega. Las tarifas las fija el administrador de la plataforma." },
     { q: "¿Quién puede cambiar mi saldo?", a: "Solo un administrador, tras verificar de forma independiente que tu pago llegó. El personal de soporte no puede aprobar depósitos ni editar saldos." },
   ],

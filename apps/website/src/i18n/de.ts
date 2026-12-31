@@ -5,7 +5,7 @@ const de: Dict = {
   nav: { products: "Produkte", developers: "Entwickler", pricing: "Preise", security: "Sicherheit", legal: "Rechtliches" },
   meta: {
     home: { title: "OTPProvider: OTP-API per E-Mail und WhatsApp für Entwickler", description: "Senden und prüfen Sie Einmalcodes per E-Mail und WhatsApp mit einer einfachen REST-API, einem Prepaid-USD-Guthaben und einem unveränderlichen Hauptbuch. Sandbox jetzt verfügbar." },
-    products: { title: "Email-OTP und WhatsApp-OTP Produkte | OTPProvider", description: "Email-OTP über eine verifizierte Absenderdomain und WhatsApp-OTP im QR-Geräte-Modus, mit klar benannten Grenzen und Risiken." },
+    products: { title: "E-Mail-OTP und WhatsApp-OTP | OTPProvider", description: "Einfache, zuverlässige Bestätigungscodes per E-Mail und WhatsApp, verwaltet in einem Dashboard." },
     developers: { title: "OTP-API Schnellstart: Codes senden und prüfen | OTPProvider", description: "Testschlüssel erstellen, Code mit POST /v1/otp/send senden, mit POST /v1/otp/verify prüfen und Idempotency-Key sicher verwenden." },
     pricing: { title: "Preise und Abrechnungsmodell | OTPProvider", description: "Prepaid-USD-Guthaben, Abrechnung nur bei bestätigter Zustellung, manuelle Einzahlungen, die ein Administrator prüft. Tarife werden nach der Konfiguration veröffentlicht." },
     security: { title: "Sicherheitsmaßnahmen | OTPProvider", description: "Argon2id-Passwörter, gehashte API-Schlüssel, ein Append-only-Hauptbuch, Schutz vor Brute-Force und protokollierte Admin-Aktionen." },
@@ -26,16 +26,16 @@ const de: Dict = {
     faqTitle: "Klare Antworten",
     faq: [
       { q: "Kann ich heute echte Nachrichten senden?", a: "Noch nicht. Die Sandbox funktioniert komplett, ohne etwas zu senden oder abzurechnen. Echter Versand wird nach Provider-Einrichtung und Prüfung aktiviert." },
-      { q: "Ist die Zustellung über WhatsApp garantiert?", a: "Nein. WhatsApp-OTP läuft im QR-Geräte-Modus, den WhatsApp einschränken oder sperren kann, und bietet keine Zustellgarantie. Nutzen Sie Email-OTP, wenn Zuverlässigkeit zählt." },
+      { q: "Wie funktioniert OTP über WhatsApp?", a: "Der Code wird über ein WhatsApp-Gerät gesendet, das durch Scannen eines QR-Codes verknüpft wurde. Der Kanal wird im Admin-Dashboard verwaltet und kann für ein Projekt aktiviert werden, nachdem das Gerät gekoppelt und die Verbindung getestet wurde. Die dauerhafte Verfügbarkeit hängt von der Verbindung des Geräts, dem Kontostatus und den Richtlinien von WhatsApp ab; für kritische Abläufe steht E-Mail als Ausweichkanal bereit." },
       { q: "Wie wird abgerechnet?", a: "Aus einem Prepaid-USD-Guthaben und nur bei bestätigter Zustellung. Die Tarife legt der Plattformadministrator fest." },
       { q: "Wer kann mein Guthaben ändern?", a: "Nur ein Administrator, nachdem er unabhängig geprüft hat, dass Ihre Zahlung eingegangen ist. Der Support kann weder Einzahlungen freigeben noch Guthaben ändern." },
     ],
   },
   products: {
-    h1: "Zwei Kanäle, ehrlich beschrieben",
+    h1: "Verifizierung leicht gemacht",
     intro: "OTPProvider unterstützt genau zwei Dienste.",
     email: { t: "Email-OTP", d: "Codes über eine verifizierte Absenderdomain, Zustellereignisse fließen in die Abrechnung ein.", points: ["Zustell-, Bounce- und Beschwerdeereignisse werden erfasst", "Die Sperrliste schützt Ihre Absenderreputation", "Abrechnung nur bei bestätigter Zustellung"] },
-    wa: { t: "WhatsApp-OTP", d: "Zustellung über ein verknüpftes WhatsApp-Gerät (QR-Kopplung). Der Kanal ist von jedem künftigen offiziellen Anbieter getrennt.", points: ["Standardmäßig für jedes Projekt deaktiviert", "Keine Zustellgarantie", "Unterliegt WhatsApp-Limits und Kontobeschränkungen"], warn: "Die Zustellung über WhatsApp hängt von den Richtlinien und Limits von WhatsApp ab. Nutzen Sie E-Mail-OTP als Hauptkanal für kritische Abläufe." },
+    wa: { t: "WhatsApp OTP", d: "Senden Sie Bestätigungscodes direkt über WhatsApp und verwalten Sie den Dienst bequem in Ihrem OTPProvider-Dashboard.", points: ["Einfache Geräteverbindung per QR-Code", "Zentrale Geräteverwaltung", "Einfache Kanaleinstellungen in Ihrem Dashboard"], warn: "" },
   },
   developers: {
     h1: "Schnellstart", intro: "Erstellen Sie in der Konsole ein Projekt und dann einen Testschlüssel. Testschlüssel beginnen mit otp_test_ und senden nie echte Nachrichten.",

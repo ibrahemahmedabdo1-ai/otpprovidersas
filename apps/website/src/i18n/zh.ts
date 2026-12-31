@@ -5,7 +5,7 @@ const zh: Dict = {
   nav: { products: "产品", developers: "开发者", pricing: "价格", security: "安全", legal: "法律" },
   meta: {
     home: { title: "OTPProvider：面向开发者的邮件与 WhatsApp OTP API", description: "通过简单的 REST API、美元预付钱包和不可篡改的账本，发送并验证邮件与 WhatsApp 一次性验证码。沙盒现已可用。" },
-    products: { title: "邮件 OTP 与 WhatsApp OTP 产品 | OTPProvider", description: "通过已验证发送域名的邮件 OTP，以及二维码关联设备模式的 WhatsApp OTP，并明确说明限制与风险。" },
+    products: { title: "邮件 OTP 与 WhatsApp OTP | OTPProvider", description: "通过邮件和 WhatsApp 发送简单可靠的验证码，并在同一个控制面板中管理。" },
     developers: { title: "OTP API 快速入门：发送并验证验证码 | OTPProvider", description: "创建测试密钥，用 POST /v1/otp/send 发送验证码，用 POST /v1/otp/verify 验证，并安全使用 Idempotency-Key。" },
     pricing: { title: "价格与计费模式 | OTPProvider", description: "美元预付钱包，仅在确认送达后计费，充值由管理员人工核实。费率配置完成后公布。" },
     security: { title: "安全措施 | OTPProvider", description: "Argon2id 密码哈希、API 密钥哈希存储、仅追加账本、暴力破解锁定以及管理员操作审计。" },
@@ -26,16 +26,16 @@ const zh: Dict = {
     faqTitle: "直接回答",
     faq: [
       { q: "今天可以发送真实消息吗？", a: "暂时不行。沙盒可完整运行，但不会发送任何内容，也不会向您收费。真实发送将在服务商配置和审核后开启。" },
-      { q: "WhatsApp 送达有保证吗？", a: "没有。WhatsApp OTP 运行在二维码关联设备模式下，可能被 WhatsApp 限制或封禁，且不保证送达。对可靠性要求高的场景请使用邮件 OTP。" },
+      { q: "WhatsApp OTP 是如何工作的？", a: "验证码通过扫描二维码关联的 WhatsApp 设备发送。该渠道在管理后台中管理，在设备完成配对并测试连接后即可为项目启用。能否持续发送取决于设备是否保持连接、账号状态以及 WhatsApp 的政策；关键流程可使用邮件作为备用渠道。" },
       { q: "如何计费？", a: "从美元预付钱包扣费，且仅在确认送达后。费率由平台管理员设定。" },
       { q: "谁能修改我的余额？", a: "只有管理员，并且需在独立核实您的付款到账之后。客服人员无法批准充值或修改余额。" },
     ],
   },
   products: {
-    h1: "两个渠道，如实说明",
+    h1: "让验证更简单",
     intro: "OTPProvider 仅支持两项服务。",
     email: { t: "邮件 OTP", d: "通过已验证的发送域名投递，送达事件会反馈到计费中。", points: ["跟踪送达、退信和投诉事件", "抑制名单保护发件人信誉", "仅在确认送达后计费"] },
-    wa: { t: "WhatsApp OTP", d: "通过已关联的 WhatsApp 设备（二维码配对）投递，与未来任何官方服务商相互隔离。", points: ["每个项目默认关闭", "不保证送达", "受 WhatsApp 频率限制和账号限制约束"], warn: "WhatsApp 的投递取决于 WhatsApp 自身的政策和频率限制。关键流程请以邮件 OTP 作为主要渠道。" },
+    wa: { t: "WhatsApp OTP", d: "直接通过 WhatsApp 发送验证码，并在 OTPProvider 控制面板中轻松管理服务。", points: ["扫描二维码即可连接设备", "集中管理设备", "在控制面板中轻松设置渠道"], warn: "" },
   },
   developers: {
     h1: "快速入门", intro: "在控制台创建项目，然后创建测试密钥。测试密钥以 otp_test_ 开头，绝不会发送真实消息。",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "../../../i18n/config";
 import { getDict } from "../../../i18n";
+import { UI } from "../../../i18n/ui";
 import { Crumbs, Shell } from "../../../components/Shell";
 import { JsonLd } from "../../../components/JsonLd";
 import { breadcrumbLd, pageMetadata } from "../../../lib/seo";
@@ -23,9 +24,6 @@ const VERIFY = `curl -X POST https://api.example.com/v1/otp/verify \\
   -H "Authorization: Bearer otp_test_YOUR_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"id":"REQUEST_ID","code":"123456"}'`;
-const RETRY = `# same key + same body → the original request is returned, nothing is sent twice
-# same key + different recipient → rejected (422)`;
-
 export default async function Developers({ params }: P) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -45,7 +43,7 @@ export default async function Developers({ params }: P) {
         <pre className="code" dir="ltr"><code>{VERIFY}</code></pre>
         <h2>{t.developers.s3}</h2>
         <p>{t.developers.idem}</p>
-        <pre className="code" dir="ltr"><code>{RETRY}</code></pre>
+        <pre className="code" dir="ltr"><code>{UI[locale].retry.map((line) => `# ${line}`).join("\n")}</code></pre>
       </div>
     </Shell>
   );
