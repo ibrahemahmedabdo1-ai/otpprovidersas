@@ -66,6 +66,9 @@ test("both approvals -> approved, Workforce actor identity is persisted, still n
   assert.deepEqual(await events(a.id), ["requested", "workforce_approved", "otp_approved"]);
   const identity = await pool.query("SELECT actor_ref FROM workforce_bridge_audit WHERE request_id=$1 AND event='workforce_approved'", [a.id]);
   assert.equal(identity.rows[0]?.actor_ref, workforceActor);
+  const platformAudit = await pool.query("SELECT metadata FROM audit_events WHERE action='workforce_bridge.workforce_owner_approve' AND subject_id=$1", [a.id]);
+  assert.equal(platformAudit.rowCount, 1);
+  assert.equal(platformAudit.rows[0].metadata.actorRef, workforceActor);
   await assert.rejects(() => svc.recordWorkforceDecision(a.id, "reject", "33333333-3333-4333-8333-333333333333"), ConflictException); // replay / flip
   await assert.rejects(() => svc.decide(owner, a.id, { decision: "approve" }), ConflictException);     // no second grant
   assert.equal(await status(a.id), "approved");

@@ -47,6 +47,7 @@ export class WorkforceBridgeService {
       const status=decision==="approve"?"approved":"rejected";
       await c.query("UPDATE workforce_bridge_requests SET workforce_owner_status=$2,workforce_decision_ref=$3,workforce_decided_at=now(),updated_at=now() WHERE id=$1",[id,status,actorRef]);
       await c.query("INSERT INTO workforce_bridge_audit(request_id,actor_ref,event) VALUES($1,$2,$3)",[id,actorRef,decision==="approve"?"workforce_approved":"workforce_rejected"]);
+      await writeAudit(c,{actorId:null,action:"workforce_bridge.workforce_owner_"+decision,subjectType:"workforce_bridge",subjectId:id,ip:null,meta:{actorRef,decision,requestId:id,decidedAt:new Date().toISOString(),credentialIssued:false,readAccessEnabled:false}});
       return {id,workforceOwnerStatus:status,workforceOwnerRef:actorRef,otpOwnerDecisionStillRequired:true,credentialIssued:false};
     });
   }
