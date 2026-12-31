@@ -5,7 +5,7 @@ const es: Dict = {
   nav: { products: "Productos", developers: "Desarrolladores", pricing: "Precios", security: "Seguridad", legal: "Legal" },
   meta: {
     home: { title: "OTPProvider: API de OTP por correo y WhatsApp para desarrolladores", description: "Envía y verifica códigos de un solo uso por correo y WhatsApp con una API REST sencilla, un monedero prepago en USD y un libro contable inmutable. Entorno de pruebas disponible ahora." },
-    products: { title: "Productos Email OTP y WhatsApp OTP | OTPProvider", description: "Email OTP mediante un dominio de envío verificado y WhatsApp OTP en modo de dispositivo vinculado por QR, con límites y riesgos claramente indicados." },
+    products: { title: "OTP por correo y WhatsApp | OTPProvider", description: "Códigos de verificación sencillos y fiables por correo y WhatsApp, gestionados desde un solo panel." },
     developers: { title: "Guía rápida de la API OTP: enviar y verificar códigos | OTPProvider", description: "Crea una clave de prueba, envía un código con POST /v1/otp/send, verifícalo con POST /v1/otp/verify y usa Idempotency-Key con seguridad." },
     pricing: { title: "Precios y modelo de facturación | OTPProvider", description: "Monedero prepago en USD, cobro solo con entrega confirmada y depósitos manuales verificados por un administrador. Las tarifas se publican cuando se configuren." },
     security: { title: "Controles de seguridad | OTPProvider", description: "Contraseñas con Argon2id, claves API con hash, libro contable solo de adición, bloqueo por fuerza bruta y acciones de administración auditadas." },
@@ -26,16 +26,16 @@ const es: Dict = {
     faqTitle: "Respuestas directas",
     faq: [
       { q: "¿Puedo enviar mensajes reales hoy?", a: "Todavía no. El entorno de pruebas funciona de principio a fin sin enviar nada ni cobrarte. El envío real se activa tras configurar proveedores y revisarlo." },
-      { q: "¿Está garantizada la entrega por WhatsApp?", a: "No. WhatsApp OTP funciona en modo de dispositivo vinculado (QR), que WhatsApp puede limitar o bloquear y no ofrece garantía de entrega. Usa Email OTP cuando importe la fiabilidad." },
+      { q: "¿Cómo funciona el OTP por WhatsApp?", a: "El código se envía a través de un dispositivo de WhatsApp vinculado escaneando un código QR. El canal se gestiona desde el panel de administración y puede activarse para un proyecto después de vincular el dispositivo y probar la conexión. La continuidad del servicio depende de que el dispositivo siga conectado, del estado de la cuenta y de las políticas de WhatsApp; el correo está disponible como alternativa para flujos críticos." },
       { q: "¿Cómo se factura?", a: "Desde un monedero prepago en USD y solo cuando la entrega está confirmada. Las tarifas las fija el administrador de la plataforma." },
       { q: "¿Quién puede cambiar mi saldo?", a: "Solo un administrador, tras verificar de forma independiente que tu pago llegó. El personal de soporte no puede aprobar depósitos ni editar saldos." },
     ],
   },
   products: {
-    h1: "Dos canales, descritos con honestidad",
+    h1: "La verificación, más sencilla",
     intro: "OTPProvider admite exactamente dos servicios.",
     email: { t: "Email OTP", d: "Códigos entregados mediante un dominio de envío verificado, con eventos de entrega que alimentan la facturación.", points: ["Se registran eventos de entrega, rebote y queja", "La lista de supresión protege la reputación del remitente", "Se cobra solo con entrega confirmada"] },
-    wa: { t: "WhatsApp OTP", d: "Entregado mediante un dispositivo de WhatsApp vinculado (emparejamiento por QR). Está aislado de cualquier futuro proveedor oficial.", points: ["Desactivado por defecto en cada proyecto", "Sin garantía de entrega", "Sujeto a los límites de WhatsApp y restricciones de la cuenta"], warn: "La entrega por WhatsApp depende de las políticas y límites de WhatsApp. Usa el OTP por correo como canal principal en flujos críticos." },
+    wa: { t: "WhatsApp OTP", d: "Envía códigos de verificación directamente por WhatsApp y gestiona tu servicio fácilmente desde el panel de OTPProvider.", points: ["Conexión sencilla del dispositivo con QR", "Gestión centralizada de dispositivos", "Controles simples del canal desde tu panel"], warn: "" },
   },
   developers: {
     h1: "Guía rápida", intro: "Crea un proyecto en la consola y luego una clave de prueba. Las claves de prueba empiezan por otp_test_ y nunca envían mensajes reales.",

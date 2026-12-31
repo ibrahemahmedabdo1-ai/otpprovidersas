@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { LOCALES, NATIVE_NAMES, type Locale } from "../i18n/config";
 import type { Dict } from "../i18n";
 import { getLanding } from "../i18n/landing";
+import { UI } from "../i18n/ui";
 import { CONSOLE, getCompany } from "../lib/site";
 import SupportChat from "./SupportChat";
 
@@ -19,7 +20,7 @@ function LangMenu({ locale, path, label, up = false }: { locale: Locale; path: s
       </summary>
       <ul>
         {LOCALES.map((l) => (
-          <li key={l}><Link href={`/${l}${path}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined}>{NATIVE_NAMES[l]}</Link></li>
+          <li key={l}><a href={`/${l}${path}`} hrefLang={l} lang={l} aria-current={l === locale ? "true" : undefined}>{NATIVE_NAMES[l]}</a></li>
         ))}
       </ul>
     </details>
@@ -39,7 +40,7 @@ export async function Shell({ locale, t, path, children }: { locale: Locale; t: 
           <Link href={`/${locale}`} className="brand" aria-label={t.site.name}>
             <img src="/icon.svg" alt="" width={30} height={30} /> <span>{t.site.name}</span>
           </Link>
-          <nav className="main" aria-label="Main">
+          <nav className="main" aria-label={UI[locale].mainNav}>
             {NAV.map(([p, k]) => <Link key={p} href={`/${locale}${p}`}>{t.nav[k]}</Link>)}
           </nav>
           <div className="bar-end">
@@ -118,7 +119,7 @@ export async function Shell({ locale, t, path, children }: { locale: Locale; t: 
 
 export function Crumbs({ locale, t, items }: { locale: Locale; t: Dict; items: { name: string; path: string }[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="crumbs">
+    <nav aria-label={UI[locale].breadcrumb} className="crumbs">
       <Link href={`/${locale}`}>{t.site.name}</Link>
       {items.map((c) => <span key={c.path}> / <Link href={`/${locale}${c.path}`}>{c.name}</Link></span>)}
     </nav>
