@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
 import { loadConfig } from "./config";
 import { SAFE_METHODS, isOriginAllowed } from "./common/origin";
+import { platformIp } from "./common/ip";
 
 async function bootstrap() {
   const cfg = loadConfig(process.env);           // refuse to start with bad configuration
@@ -20,6 +21,8 @@ async function bootstrap() {
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("referrer-policy", "no-referrer");
     res.setHeader("strict-transport-security", "max-age=31536000; includeSubDomains");
+    const ip = platformIp(req.headers, Boolean(process.env.VERCEL));
+    if (ip) Object.defineProperty(req, "ip", { value: ip, configurable: true });
     next();
   });
 
