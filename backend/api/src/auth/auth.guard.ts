@@ -32,7 +32,8 @@ export class AuthGuard implements CanActivate {
     if (!a) throw new UnauthorizedException({ error: "unauthenticated" });
     const allowPending = this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_MFA, [ctx.getHandler(), ctx.getClass()]) === true;
     if (a.mfaPending && !allowPending) throw new ForbiddenException({ error: "mfa_required" });
-    const routePath: string = (String(req.path ?? req.url ?? "").split("?")[0] ?? "");
+    // Express matches routes case-insensitively, so the permission check must too: "/V1/Admin/..." reaches the same handler.
+    const routePath: string = (String(req.path ?? req.url ?? "").split("?")[0] ?? "").toLowerCase();
     const method = req.method.toUpperCase();
     if (routePath.startsWith("/v1/admin/")) {
       const permission = routePath.startsWith("/v1/admin/staff") ? "staff.manage"
