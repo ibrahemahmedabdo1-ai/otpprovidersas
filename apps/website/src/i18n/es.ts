@@ -25,7 +25,7 @@ const es: Dict = {
     ],
     faqTitle: "Respuestas directas",
     faq: [
-      { q: "¿Puedo enviar mensajes reales hoy?", a: "Sí, por correo, cuando tu cuenta esté verificada. Hasta entonces puedes probarlo todo gratis en el sandbox. El envío por WhatsApp aún no está abierto." },
+      { q: "¿Puedo enviar mensajes reales hoy?", a: "Sí, por correo, cuando tu cuenta esté verificada. Hasta entonces puedes probarlo todo gratis en el sandbox. Los códigos por WhatsApp también están disponibles tras la misma verificación." },
       { q: "¿Puedo pagar con USDT?", a: "Sí, se acepta USDT. Envía una solicitud de recarga desde tu monedero y soporte te dará los datos de transferencia en la misma conversación. El saldo se añade cuando un administrador confirma que llegó el dinero." },
       { q: "¿Cómo funciona el OTP por WhatsApp?", a: "El código se envía a través de un dispositivo de WhatsApp vinculado escaneando un código QR. El canal se gestiona desde el panel de administración y puede activarse para un proyecto después de vincular el dispositivo y probar la conexión. La continuidad del servicio depende de que el dispositivo siga conectado, del estado de la cuenta y de las políticas de WhatsApp; el correo está disponible como alternativa para flujos críticos." },
       { q: "¿Cómo se factura?", a: "Desde un monedero prepago en USD y solo cuando la entrega está confirmada. Las tarifas las fija el administrador de la plataforma." },

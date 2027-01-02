@@ -99,6 +99,12 @@ if(!devs.length){
 }
 
  for(const d of devs)start(String(d.id)).catch((err:any)=>console.error("DEVICE_START_FAILED",JSON.stringify({name:err?.name,code:err?.code,message:String(err?.message||"unknown").slice(0,160)})));
+ // A redeploy overlaps two instances: the old one is "replaced" (440) and writes "disconnected" over the new one's
+ // row. Re-assert the state of every socket that is open here so the database heals itself.
+ setInterval(()=>{for(const [id,v] of live)if(v.state==="connected")(async()=>{
+  await sql`UPDATE wa_gateway_devices SET state='connected',last_error=NULL WHERE id=${id}::uuid AND state<>'connected'`;
+  await sql`UPDATE whatsapp_devices SET state='connected',last_error=NULL,updated_at=now() WHERE id=${id}::uuid AND state<>'connected'`;
+ })().catch(()=>console.error("STATE_HEARTBEAT_FAILED"))},60000);
 }
 function json(x:any,s=200){return new Response(JSON.stringify(x),{status:s,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}})}
 function auth(r:Request){const h=r.headers.get("authorization")||"";if(!h.startsWith("Bearer "))return false;const a=new TextEncoder().encode(h.slice(7)),b=new TextEncoder().encode(TOKEN);if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0}
