@@ -37,6 +37,7 @@ export class AuthGuard implements CanActivate {
     const method = req.method.toUpperCase();
     if (routePath.startsWith("/v1/admin/")) {
       const permission = routePath.startsWith("/v1/admin/staff") ? "staff.manage"
+        : routePath.startsWith("/v1/admin/communications") ? "communications.manage"
         : routePath.startsWith("/v1/admin/deposits") ? "deposits.manage"
         : routePath.startsWith("/v1/admin/invoices") ? "invoices.read"
         : routePath.startsWith("/v1/admin/otp-templates") ? "otp_templates.manage"

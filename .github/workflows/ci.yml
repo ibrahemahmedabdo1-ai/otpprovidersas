@@ -184,6 +184,6 @@ jobs:
           OTP_TEST_DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/otp_test
         run: |
           pnpm -C backend/api exec tsc -p tsconfig.json
-          node --test --test-concurrency=1 backend/api/dist/otp/otp-templates.pg.test.js backend/api/dist/workforce-bridge/workforce-bridge.pg.test.js backend/api/dist/workforce-bridge/workforce-bridge-read.pg.test.js backend/api/dist/otp/send-limits.pg.test.js backend/api/dist/branding/branding.pg.test.js
+          node --test --test-concurrency=1 backend/api/dist/otp/otp-templates.pg.test.js backend/api/dist/workforce-bridge/workforce-bridge.pg.test.js backend/api/dist/workforce-bridge/workforce-bridge-read.pg.test.js backend/api/dist/otp/send-limits.pg.test.js backend/api/dist/branding/branding.pg.test.js backend/api/dist/comms/comms.pg.test.js
           # Separate and last: it leaves tickets behind, which the bridge read test counts.
           node --test backend/api/dist/tickets/auto-reply.pg.test.js

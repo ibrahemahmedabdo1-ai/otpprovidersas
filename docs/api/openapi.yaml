@@ -1777,6 +1777,253 @@ paths:
       responses:
         "200": {description: OK}
         "403": {description: Forbidden}
+  /v1/admin/communications:
+    get:
+      tags: ["Customer communications"]
+      summary: "Communication dashboard and health"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/campaigns:
+    get:
+      tags: ["Customer communications"]
+      summary: "List campaigns with counts"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+    post:
+      tags: ["Customer communications"]
+      summary: "Create a draft campaign"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "201": {description: OK}
+  /v1/admin/communications/campaigns/{id}:
+    get:
+      tags: ["Customer communications"]
+      summary: "Campaign report"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: OK}
+    post:
+      tags: ["Customer communications"]
+      summary: "Edit a campaign (returns it to draft)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/campaigns/{id}/action:
+    post:
+      tags: ["Customer communications"]
+      summary: "submit, approve, reject, schedule, send, pause, resume, cancel or duplicate"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/audience:
+    post:
+      tags: ["Customer communications"]
+      summary: "Audience counts (no addresses)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/preview:
+    post:
+      tags: ["Customer communications"]
+      summary: "Render a preview"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/test:
+    post:
+      tags: ["Customer communications"]
+      summary: "Send a test to the signed-in staff member"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/templates:
+    get:
+      tags: ["Customer communications"]
+      summary: "List templates"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+    post:
+      tags: ["Customer communications"]
+      summary: "Save a template"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/segments:
+    get:
+      tags: ["Customer communications"]
+      summary: "List segments"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+    post:
+      tags: ["Customer communications"]
+      summary: "Save a segment"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/automations:
+    get:
+      tags: ["Customer communications"]
+      summary: "List lifecycle automations"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/automations/{key}:
+    post:
+      tags: ["Customer communications"]
+      summary: "Enable or disable an automation"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      parameters:
+        - {name: key, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/settings:
+    post:
+      tags: ["Customer communications"]
+      summary: "Save sending settings"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/calendar:
+    get:
+      tags: ["Customer communications"]
+      summary: "Campaign and occasion calendar"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/consents:
+    get:
+      tags: ["Customer communications"]
+      summary: "Consent records"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/suppressions:
+    get:
+      tags: ["Customer communications"]
+      summary: "Suppression list"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+    post:
+      tags: ["Customer communications"]
+      summary: "Suppress an address"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/admin/communications/history:
+    get:
+      tags: ["Customer communications"]
+      summary: "Sending history"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+  /v1/console/email-preferences:
+    get:
+      tags: ["Customer communications"]
+      summary: "My email preferences"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      responses:
+        "200": {description: OK}
+    post:
+      tags: ["Customer communications"]
+      summary: "Save my preferences (explicit opt-in)"
+      security: [{sessionCookie: []}, {bearerSession: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        "200": {description: OK}
+  /v1/public/email/state/{token}:
+    get:
+      tags: ["Customer communications"]
+      summary: "Subscription state for an email link"
+      parameters:
+        - {name: token, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: OK}
+  /v1/public/email/unsubscribe/{token}:
+    post:
+      tags: ["Customer communications"]
+      summary: "One-click unsubscribe"
+      parameters:
+        - {name: token, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: OK}
+  /v1/public/email/confirm/{token}:
+    post:
+      tags: ["Customer communications"]
+      summary: "Confirm double opt-in"
+      parameters:
+        - {name: token, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: OK}
   /v1/console/otp-templates:
     get:
       tags: ["OTP templates"]

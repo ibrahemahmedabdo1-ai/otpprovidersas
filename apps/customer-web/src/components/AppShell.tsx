@@ -13,6 +13,7 @@ const SWITCH = {
   ar: { admin: "لوحة الأدمن", support: "لوحة الدعم", failed: "تعذّر التبديل. حاول مرة أخرى.", role: "سوبر أدمن" },
 } as const;
 
+const EMAIL_NAV: Record<string, string> = { en: "Email preferences", ar: "تفضيلات البريد", ru: "Настройки писем", es: "Preferencias de correo", de: "E-Mail-Einstellungen", zh: "邮件偏好" };
 const BRANDING_NAV: Record<string, string> = { en: "Company branding", ar: "هوية الشركة", ru: "Бренд", es: "Marca", de: "Firmenauftritt", zh: "公司品牌" };
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -32,7 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div></div>
     );
   }
-  const nav: [string, string][] = [["/", t.nav.dashboard], ["/projects", t.nav.projects], ["/templates", locale === "ar" ? "قوالب OTP" : "OTP templates"], ["/branding", BRANDING_NAV[locale] ?? "Branding"], ["/wallet", t.nav.wallet], ["/verification", locale === "ar" ? "التحقق" : "Verification"], ["/notifications", locale === "ar" ? "الإشعارات" : "Notifications"], ["/playground", t.nav.playground], ["/tickets", t.nav.tickets], ["/settings", t.nav.settings]];
+  const nav: [string, string][] = [["/", t.nav.dashboard], ["/projects", t.nav.projects], ["/templates", locale === "ar" ? "قوالب OTP" : "OTP templates"], ["/branding", BRANDING_NAV[locale] ?? "Branding"], ["/email-preferences", EMAIL_NAV[locale] ?? "Email preferences"], ["/wallet", t.nav.wallet], ["/verification", locale === "ar" ? "التحقق" : "Verification"], ["/notifications", locale === "ar" ? "الإشعارات" : "Notifications"], ["/playground", t.nav.playground], ["/tickets", t.nav.tickets], ["/settings", t.nav.settings]];
   const sw = SWITCH[locale === "ar" ? "ar" : "en"];
   async function openPanel(target: "admin" | "support") {
     setSwitchErr(false);
