@@ -43,7 +43,7 @@ export class AuthGuard implements CanActivate {
         : routePath.startsWith("/v1/admin/workforce-bridge") ? "workforce_bridge.manage"
         : routePath.startsWith("/v1/admin/customers") ? (method === "GET" ? "customers.read" : "customers.manage")
         : routePath.startsWith("/v1/admin/users") ? (method === "GET" ? "users.read" : "users.manage")
-        : routePath.startsWith("/v1/admin/organizations") ? "organizations.manage"
+        : routePath.startsWith("/v1/admin/organizations") || routePath.startsWith("/v1/admin/branding") ? "organizations.manage"
         : routePath.startsWith("/v1/admin/prices") || routePath.startsWith("/v1/admin/packages") || routePath.startsWith("/v1/admin/coupons") ? "pricing.manage"
         : routePath.startsWith("/v1/admin/providers") ? "providers.manage"
         : routePath.startsWith("/v1/admin/whatsapp") ? "whatsapp.manage"

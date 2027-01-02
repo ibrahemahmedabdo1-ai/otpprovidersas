@@ -4,16 +4,22 @@ import type { AuthContext } from "../auth/auth.service";
 import { isUuid } from "../auth/validators";
 import { writeAudit } from "../common/audit";
 
-const allowed = new Set(["{code}","{app_name}","{expiry_minutes}"]);
+const legacy = ["{code}","{app_name}","{expiry_minutes}"];
+const common = ["{{company_name}}","{{otp_code}}","{{customer_name}}","{{expiry_minutes}}"];
+const allowed = { email: [...legacy,...common,"{{support_email}}","{{website_url}}"], whatsapp: [...legacy,...common] };
 function cleanText(v: unknown, min: number, max: number, field: string): string {
   if (typeof v !== "string") throw new BadRequestException({error:"validation_failed",fields:{[field]:"Text required"}});
   const s=v.trim();
   if (s.length<min || s.length>max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s)) throw new BadRequestException({error:"validation_failed",fields:{[field]:`Must be ${min}-${max} characters`}});
   return s;
 }
-function validateBody(body: string) {
-  const tokens=body.match(/\{[^{}]+\}/g) ?? [];
-  if (!body.includes("{code}") || tokens.some(t=>!allowed.has(t))) throw new BadRequestException({error:"invalid_template_placeholders",allowed:["{code}","{app_name}","{expiry_minutes}"],required:"{code}"});
+function validateText(text: string, channel: "email"|"whatsapp") {
+  const tokens=text.match(/\{\{[^{}]*\}\}|\{[^{}]+\}/g) ?? [];
+  if (tokens.some(t=>!allowed[channel].includes(t))) throw new BadRequestException({error:"invalid_template_placeholders",allowed:allowed[channel],required:"{{otp_code}}"});
+}
+function validateBody(body: string, channel: "email"|"whatsapp") {
+  validateText(body,channel);
+  if (!body.includes("{{otp_code}}") && !body.includes("{code}")) throw new BadRequestException({error:"invalid_template_placeholders",allowed:allowed[channel],required:"{{otp_code}}"});
 }
 @Injectable()
 export class OtpTemplatesService {
@@ -40,8 +46,8 @@ export class OtpTemplatesService {
     const channel=b.channel==="email"||b.channel==="whatsapp"?b.channel:null;
     const locale=typeof b.locale==="string"&&["en","ar","ru","es","de","zh"].includes(b.locale)?b.locale:"en";
     if(!channel) throw new BadRequestException({error:"invalid_channel"});
-    const name=cleanText(b.name,2,80,"name"), subject=channel==="email"?cleanText(b.subject??"OTPProvider verification code",1,160,"subject"):"";
-    const bodyText=cleanText(b.body,1,1200,"body"); validateBody(bodyText);
+    const name=cleanText(b.name,2,80,"name"), subject=channel==="email"?cleanText(b.subject??"Your {{company_name}} verification code",1,160,"subject"):"";
+    const bodyText=cleanText(b.body,1,1200,"body"); validateBody(bodyText,channel); if(subject) validateText(subject,channel);
     const r=await this.db.tx(async q=>{
       const latest=await q.query("SELECT COALESCE(max(version),0)::int AS version FROM otp_message_templates WHERE project_id=$1 AND channel=$2 AND locale=$3 AND name=$4",[projectId,channel,locale,name]);
       const version=Number(latest.rows[0].version)+1;

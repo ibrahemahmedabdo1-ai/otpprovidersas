@@ -17,9 +17,12 @@ import { isEmailCustomerSendEnabled } from "./live-send-gates";
 import { neverSent, sendFailingOver, WA_ROTATION_SQL } from "./whatsapp-rotation";
 import { refreshEmailProviderHealth, refreshWhatsAppProviderHealth } from "./email-provider-health";
 import { enforceSendLimits } from "./send-limits";
-import { builtInOtpTemplate, renderOtpTemplate } from "./otp-template-render";
+import { builtInOtpTemplate, renderEmailHtml, renderOtpTemplate } from "./otp-template-render";
+import { approvedBrandingForProject } from "../branding/branding-lookup";
 
-type LiveSendInput = { channel: "email" | "whatsapp"; to: string; locale: string };
+type LiveSendInput = { channel: "email" | "whatsapp"; to: string; locale: string; customerName?: string };
+/** The gateway refuses longer WhatsApp messages. */
+const WHATSAPP_MAX = 500;
 const json = (value: unknown) => JSON.stringify(value);
 const safeString = (v: unknown) => typeof v === "string" ? v : "";
 
@@ -35,20 +38,22 @@ export class LiveOtpDeliveryService {
     return { apiKey, from };
   }
 
-  private async renderTemplate(projectId:string,channel:"email"|"whatsapp",locale:string,code:string,ttlSeconds:number) {
+  private async renderTemplate(projectId:string,channel:"email"|"whatsapp",locale:string,code:string,ttlSeconds:number,customerName?:string) {
     const r=await this.db.pool.query("SELECT subject,body FROM otp_message_templates WHERE project_id=$1::uuid AND channel=$2 AND locale=$3 AND status='approved' AND is_default=true LIMIT 1",[projectId,channel,locale]);
     const row=r.rows[0];
+    const branding=await approvedBrandingForProject(this.db.pool,projectId);
     const source=row ? {subject:String(row.subject??""),body:String(row.body??"")} : builtInOtpTemplate(channel,locale);
-    return renderOtpTemplate(source,code,ttlSeconds);
+    let text=renderOtpTemplate(source,code,ttlSeconds,{branding,customerName});
+    if(channel==="whatsapp"&&text.body.length>WHATSAPP_MAX) text=renderOtpTemplate(builtInOtpTemplate(channel,locale),code,ttlSeconds,{branding,customerName});
+    return {...text,branding};
   }
 
-  private async sendEmail(to: string, code: string, ttlSeconds: number, requestId: string, projectId:string, locale="en") {
+  private async sendEmail(to: string, code: string, ttlSeconds: number, requestId: string, projectId:string, locale="en", customerName?: string) {
     const { apiKey, from } = this.credentials();
-    const template=await this.renderTemplate(projectId,"email",locale,code,ttlSeconds);
-    const subject = template.subject || "Your OTPProvider verification code";
+    const template=await this.renderTemplate(projectId,"email",locale,code,ttlSeconds,customerName);
+    const subject = template.subject || `Your ${template.branding?.companyName ?? "OTPProvider"} verification code`;
     const text = template.body;
-    const escaped = text.replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
-    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033"><div style="max-width:520px;margin:32px auto;padding:28px;border:1px solid #e5e7eb;border-radius:16px"><h2>OTPProvider</h2><p style="white-space:pre-wrap">${escaped}</p></div></body></html>`;
+    const html = renderEmailHtml(text, template.branding, locale);
     type FetchRes = { ok: boolean; status: number; json(): Promise<unknown> };
     const response = (await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -137,7 +142,7 @@ export class LiveOtpDeliveryService {
     if (created.kind === "replay") return { status: 200, body: created.body };
 
     try {
-      const sent = await this.sendEmail(to, code, k.ttlSeconds, id, k.projectId, input.locale);
+      const sent = await this.sendEmail(to, code, k.ttlSeconds, id, k.projectId, input.locale, input.customerName);
       if (!sent.ok) {
         if (sent.status >= 500) {
           await this.db.pool.query("UPDATE otp_deliveries SET status='unknown',provider_response=$2::jsonb,updated_at=now() WHERE id=$1", [deliveryId, json({ httpStatus: sent.status })]);
@@ -246,7 +251,7 @@ export class LiveOtpDeliveryService {
     if (created.kind === "insufficient") throw new HttpException({ error:"insufficient_balance" },HttpStatus.PAYMENT_REQUIRED);
     if (created.kind === "replay") return { status:200,body:created.body };
 
-    const waTemplate=await this.renderTemplate(k.projectId,"whatsapp",input.locale,code,k.ttlSeconds);
+    const waTemplate=await this.renderTemplate(k.projectId,"whatsapp",input.locale,code,k.ttlSeconds,input.customerName);
     const message = waTemplate.body;
     type GatewayFetchResponse = { status: number; json(): Promise<unknown> };
     try {
