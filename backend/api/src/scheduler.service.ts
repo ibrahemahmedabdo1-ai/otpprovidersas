@@ -27,6 +27,8 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
         const otp = await c.query("UPDATE otp_requests SET status = 'expired' WHERE status IN ('pending','sent') AND expires_at <= now()");
         const tok = await c.query("DELETE FROM email_tokens WHERE (used_at IS NOT NULL OR expires_at < now()) AND created_at < now() - interval '7 days'");
         const ses = await c.query("DELETE FROM sessions WHERE (revoked_at IS NOT NULL OR expires_at < now()) AND created_at < now() - interval '30 days'");
+        // Published privacy policy: the recipient stored with a code request is deleted after 30 days.
+        await c.query("UPDATE otp_requests SET recipient_encrypted = '' WHERE created_at < now() - interval '30 days' AND recipient_encrypted <> ''");
         if (++this.ticks % 60 === 1) {   // hourly
           const bad = await c.query("SELECT count(*)::int AS n FROM wallet_reconciliation()");
           if ((bad.rows[0]?.n as number) > 0) this.log.error(`RECONCILIATION MISMATCH: ${bad.rows[0]?.n as number} wallet bucket(s) differ from the ledger. Open Admin > Reconciliation.`);

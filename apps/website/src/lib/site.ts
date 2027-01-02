@@ -45,8 +45,8 @@ export const PLANS: { id: "starter" | "growth" | "enterprise"; amountUsd: number
 export const formatUsd = (locale: string, amount: number) =>
   new Intl.NumberFormat(locale === "ar" ? "ar-EG-u-nu-latn" : locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(amount);
 
-/** Terms and privacy pages answer 404 until the reviewed text is published; do not link to them before then. */
-export const LEGAL_PUBLISHED = false;
+/** Footer links to the Terms and Privacy pages (text in ../legal/content.ts). */
+export const LEGAL_PUBLISHED = true;
 
 type CompanyInfo = { legalName: string; address: string[]; email: string; phone: string };
 /** Company details saved by an admin in the admin console; falls back to the NEXT_PUBLIC_COMPANY_* variables. */
