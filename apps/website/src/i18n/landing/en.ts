@@ -53,7 +53,8 @@ const en = {
   },
   faqTitle: "Straight answers",
   faq: [
-    { q: "Can I send real messages today?", a: "You can test everything in the sandbox now, without sending anything or being billed. Live sending is enabled per account after setup and review." },
+    { q: "Can I send real messages today?", a: "Yes, by email, once your account is verified. Until then you can test everything for free in the sandbox. WhatsApp sending is not open yet." },
+    { q: "Can I pay with USDT?", a: "Yes. USDT is accepted. Send a top-up request from your wallet and Support will give you the transfer details in the same conversation. Your balance is added after an administrator confirms the funds arrived." },
     { q: "Which channels are supported, and how does WhatsApp work?", a: "We support Email OTP and WhatsApp OTP. WhatsApp uses a device linked by scanning a QR code, with channel settings managed in the Admin dashboard. WhatsApp is enabled for a project after device pairing and a connection test. Ongoing sending depends on device connectivity, account status and WhatsApp policies." },
     { q: "How am I billed?", a: "From a prepaid USD wallet, and only when delivery is confirmed. Rates are set by the platform administrator." },
     { q: "Who can change my balance?", a: "Only an administrator, after independently verifying that your payment arrived. Support staff cannot approve deposits or edit balances." },

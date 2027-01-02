@@ -109,7 +109,7 @@ export async function Shell({ locale, t, path, children }: { locale: Locale; t: 
           </div>
           <div className="foot-notes">
             <p className="muted">{f.status}</p>
-            <p className="muted">{f.templateNote}</p>
+            {LEGAL_PUBLISHED && <p className="muted">{f.templateNote}</p>}
           </div>
         </div>
       </footer>

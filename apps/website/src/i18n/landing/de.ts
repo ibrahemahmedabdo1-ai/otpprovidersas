@@ -54,7 +54,8 @@ const de: Landing = {
   },
   faqTitle: "Klare Antworten",
   faq: [
-    { q: "Kann ich heute echte Nachrichten senden?", a: "Sie können alles sofort in der Sandbox testen, ohne dass etwas gesendet oder abgerechnet wird. Der echte Versand wird pro Konto nach Einrichtung und Prüfung freigeschaltet." },
+    { q: "Kann ich heute echte Nachrichten senden?", a: "Ja, per E-Mail, sobald Ihr Konto verifiziert ist. Bis dahin können Sie alles kostenlos in der Sandbox testen. Der WhatsApp-Versand ist noch nicht freigeschaltet." },
+    { q: "Kann ich mit USDT bezahlen?", a: "Ja, USDT wird akzeptiert. Senden Sie eine Aufladeanfrage aus Ihrem Guthaben; der Support nennt Ihnen die Überweisungsdaten im selben Gespräch. Das Guthaben wird gutgeschrieben, nachdem ein Administrator den Zahlungseingang bestätigt hat." },
     { q: "Welche Kanäle werden unterstützt, und wie funktioniert WhatsApp?", a: "Wir unterstützen E-Mail-OTP und WhatsApp-OTP. WhatsApp nutzt ein per QR-Code verknüpftes Gerät; die Kanaleinstellungen werden im Admin-Dashboard verwaltet. WhatsApp wird für ein Projekt aktiviert, nachdem das Gerät gekoppelt und die Verbindung getestet wurde. Der laufende Versand hängt von der Geräteverbindung, dem Kontostatus und den Richtlinien von WhatsApp ab." },
     { q: "Wie wird abgerechnet?", a: "Über ein Prepaid-Guthaben in USD und nur bei bestätigter Zustellung. Die Preise legt der Plattform-Administrator fest." },
     { q: "Wer kann mein Guthaben ändern?", a: "Nur ein Administrator, nachdem er den Zahlungseingang unabhängig geprüft hat. Der Support kann weder Einzahlungen freigeben noch Salden ändern." },
