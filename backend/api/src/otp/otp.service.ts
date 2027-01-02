@@ -169,7 +169,7 @@ export class OtpService {
     const expired = (row.status === "pending" || row.status === "sent") && new Date(row.expires_at) <= new Date();
     return {
       id: row.id as string, channel: row.channel as Channel, mode: row.mode as string, status: expired ? "expired" : (row.status as string),
-      recipient: maskRecipient(row.channel, decryptString(row.recipient_encrypted, this.cfg.encryptionKey)),
+      recipient: row.recipient_encrypted ? maskRecipient(row.channel, decryptString(row.recipient_encrypted, this.cfg.encryptionKey)) : null,
       attempts: row.attempts as number, maxAttempts: row.max_attempts as number, resendCount: row.resend_count as number,
       createdAt: row.created_at, expiresAt: row.expires_at, verifiedAt: row.verified_at,
     };
