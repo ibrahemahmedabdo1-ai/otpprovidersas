@@ -6,8 +6,9 @@ test("built-in OTP templates exist for all supported locales and both channels",
   for (const locale of ["en", "ar", "ru", "es", "de", "zh"]) {
     for (const channel of ["email", "whatsapp"] as const) {
       const template = builtInOtpTemplate(channel, locale);
-      assert.ok(template.body.includes("{code}"));
-      assert.ok(template.body.includes("{expiry_minutes}"));
+      assert.ok(template.body.includes("{{otp_code}}"));
+      assert.ok(template.body.includes("{{expiry_minutes}}"));
+      assert.ok(template.body.includes("{{company_name}}"));
     }
   }
 });

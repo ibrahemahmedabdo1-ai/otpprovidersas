@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production:
-        description: "Type APPLY-0026-STAFF-RBAC-PRODUCTION to authorize the production migration"
+        description: "Type APPLY-0027-CUSTOMER-BRANDING-PRODUCTION to authorize the production migration"
         required: true
         type: string
 
@@ -18,12 +18,12 @@ concurrency:
 jobs:
   migrate:
     name: Apply pending database migrations to production
-    if: ${{ inputs.confirm_production == 'APPLY-0026-STAFF-RBAC-PRODUCTION' }}
+    if: ${{ inputs.confirm_production == 'APPLY-0027-CUSTOMER-BRANDING-PRODUCTION' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Reject missing confirmation
-        if: ${{ inputs.confirm_production != 'APPLY-0026-STAFF-RBAC-PRODUCTION' }}
+        if: ${{ inputs.confirm_production != 'APPLY-0027-CUSTOMER-BRANDING-PRODUCTION' }}
         run: |
           echo "::error::Confirmation text did not match. No database changes were made."
           exit 1
@@ -62,8 +62,8 @@ jobs:
           fi
           psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -Atc "
             SELECT CASE
-              WHEN EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0025_workforce_bridge_owner_identity.sql')
-               AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0026_staff_rbac_management.sql')
+              WHEN EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0026_staff_rbac_management.sql')
+               AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '0027_customer_branding.sql')
               THEN 'EXPECTED_STATE'
               ELSE 'UNEXPECTED_STATE'
             END;
@@ -74,7 +74,7 @@ jobs:
           DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
         run: pnpm db:migrate
 
-      - name: Verify migration 0026 was recorded
+      - name: Verify migration 0027 was recorded
         env:
           DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
         run: |
@@ -82,6 +82,6 @@ jobs:
           psql "$DATABASE_URL_DIRECT" -v ON_ERROR_STOP=1 -Atc "
             SELECT version
             FROM schema_migrations
-            WHERE version = '0026_staff_rbac_management.sql';
-          " | grep -qx '0026_staff_rbac_management.sql'
-          echo "Verified: migration 0026 is recorded in production schema_migrations."
+            WHERE version = '0027_customer_branding.sql';
+          " | grep -qx '0027_customer_branding.sql'
+          echo "Verified: migration 0027 is recorded in production schema_migrations."

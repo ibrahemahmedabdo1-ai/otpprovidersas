@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { cleanCustomerName } from "../branding/branding-rules";
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { enqueueWebhookEvent } from "../webhooks/webhooks.service";
 import { DbService } from "../db.service";
@@ -41,7 +42,7 @@ export class OtpService {
     if ((channel === "email" && !k.emailEnabled) || (channel === "whatsapp" && !k.whatsappEnabled)) {
       throw new ForbiddenException({ error: "channel_disabled", message: `The ${channel} channel is disabled for this project.` });
     }
-    if (k.mode === "live") return this.live.send(k, { channel, to, locale: locale.value }, idemHeader, correlationId, ip);
+    if (k.mode === "live") return this.live.send(k, { channel, to, locale: locale.value, customerName: cleanCustomerName(b.customerName) }, idemHeader, correlationId, ip);
     this.requireTest(k);
 
     const rhash = hmacHex(this.cfg.otpPepper, `recipient:${channel}:${to}`);
