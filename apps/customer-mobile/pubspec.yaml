@@ -8,6 +8,7 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.2
+  crypto: ^3.0.3
   flutter_secure_storage: ^9.2.2
 dev_dependencies:
   flutter_lints: ^5.0.0

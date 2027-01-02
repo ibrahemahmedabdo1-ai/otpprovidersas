@@ -1,6 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req, Res, UseGuards, HttpException, HttpStatus } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req, Res, UseGuards, HttpException, HttpStatus, BadRequestException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { RateLimiter } from "../common/rate-limit";
+import { checkProof, issueChallenge } from "../common/pow";
 import { CONFIG } from "../tokens";
 import type { AppConfig } from "../config";
 import { AuthService } from "./auth.service";
@@ -22,11 +23,18 @@ export class AuthController {
     if (!r.allowed) throw new HttpException({ error: "rate_limited", retryAfterSec: r.retryAfterSec }, HttpStatus.TOO_MANY_REQUESTS);
   }
 
+  @Get("challenge")
+  challenge() { return issueChallenge(this.cfg.apiKeyPepper); }
+
   @Post("register") @HttpCode(202)
   async register(@Body() body: unknown, @Req() req: Request) {
     this.limit(this.registerLimit, req.ip ?? "?");
+    const b = (body ?? {}) as { email?: unknown; pow?: unknown; website?: unknown };
+    const accepted = { status: "accepted", message: "If this email can be registered, a verification email has been sent." };
+    if (b.website) return accepted;   // hidden field no person can see: drop silently
+    if (!checkProof(b.pow, String(b.email ?? "").trim().toLowerCase(), this.cfg.apiKeyPepper)) throw new BadRequestException({ error: "challenge_failed" });
     await this.auth.register(body, req.ip);
-    return { status: "accepted", message: "If this email can be registered, a verification email has been sent." };
+    return accepted;
   }
 
   /** Staff-only (Admin / Super Admin). There is no public "forgot password" endpoint. */

@@ -35,6 +35,13 @@ paths:
       responses:
         "200": {description: OK}
         "429": {description: Rate limited}
+  /v1/auth/challenge:
+    get:
+      tags: ["Auth"]
+      summary: "Issue a short-lived sign-up proof-of-work challenge"
+      security: []
+      responses:
+        "200": {description: OK}
   /v1/auth/register:
     post:
       tags: ["Auth"]
@@ -51,6 +58,7 @@ paths:
                 password: {type: string, description: "string, 12-128 chars"}
                 name: {type: string, description: "string"}
                 locale: {type: string, description: "en|ar|ru|es|de|zh"}
+                pow: {type: object, description: "{challenge, nonce}: SHA-256(challenge:lowercased-email:nonce) with the issued number of leading zero bits"}
       responses:
         "202": {description: OK}
         "400": {description: Validation failed}

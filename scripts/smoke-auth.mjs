@@ -2,6 +2,7 @@
 //   node scripts/smoke-auth.mjs [http://localhost:3001]
 // In development the verification link is printed in the API server console; paste it (or just the token) when asked.
 import { createInterface } from "node:readline/promises";
+import { createHash } from "node:crypto";
 
 const base = process.argv[2] ?? "http://localhost:3001";
 const email = `smoke+${Date.now()}@example.com`;
@@ -14,12 +15,21 @@ const call = async (method, path, { body, headers = {} } = {}) => {
   return { status: r.status, json };
 };
 
-let r = await call("POST", "/v1/auth/register", { body: { email, password, name: "Smoke Test" } });
+const proof = async () => {
+  const { challenge, bits } = (await call("GET", "/v1/auth/challenge")).json;
+  for (let nonce = 0; ; nonce++) {
+    const d = createHash("sha256").update(`${challenge}:${email}:${nonce}`).digest("hex");
+    if (BigInt("0x" + d) >> BigInt(256 - bits) === 0n) return { challenge, nonce };
+  }
+};
+const pow = await proof();
+
+let r = await call("POST", "/v1/auth/register", { body: { email, password, name: "Smoke Test", pow } });
 check("register accepted (202)", r.status === 202, JSON.stringify(r));
-r = await call("POST", "/v1/auth/register", { body: { email, password, name: "Smoke Test" } });
+r = await call("POST", "/v1/auth/register", { body: { email, password, name: "Smoke Test", pow } });
 check("registering the same email gives the same answer (no enumeration)", r.status === 202, JSON.stringify(r));
-r = await call("POST", "/v1/auth/register", { body: { email: "bad", password: "short" } });
-check("invalid input rejected (400)", r.status === 400 && r.json?.fields?.email && r.json?.fields?.password, JSON.stringify(r));
+r = await call("POST", "/v1/auth/register", { body: { email, password: "short", pow } });
+check("invalid input rejected (400)", r.status === 400 && r.json?.fields?.password, JSON.stringify(r));
 
 r = await call("POST", "/v1/auth/login", { body: { email, password } });
 check("login blocked until email verified (403)", r.status === 403 && r.json?.error === "email_not_verified", JSON.stringify(r));

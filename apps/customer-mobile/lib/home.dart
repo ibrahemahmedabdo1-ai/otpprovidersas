@@ -1,7 +1,28 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'core.dart';
 import 'keys.dart';
+
+/// Same sign-up challenge as the web console: SHA-256(challenge:email:nonce) with `bits` leading zero bits.
+Future<Map<String, dynamic>> solveSignup(String email) async {
+  final c = await Api.get('/v1/auth/challenge');
+  final challenge = c.map['challenge'];
+  final bits = c.map['bits'];
+  if (challenge is! String || bits is! int) return <String, dynamic>{};
+  for (var nonce = 0; nonce < 5000000; nonce++) {
+    var zeros = 0;
+    for (final b in sha256.convert(utf8.encode('$challenge:$email:$nonce')).bytes) {
+      if (b == 0) { zeros += 8; continue; }
+      zeros += 8 - b.bitLength;
+      break;
+    }
+    if (zeros >= bits) return {'challenge': challenge, 'nonce': nonce};
+    if (nonce % 2000 == 1999) await Future<void>.delayed(Duration.zero);
+  }
+  return <String, dynamic>{};
+}
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -19,7 +40,9 @@ class _RegisterState extends State<RegisterScreen> {
 
   Future<void> submit() async {
     setState(() { busy = true; err = ''; });
-    final r = await Api.post('/v1/auth/register', {'email': email.text.trim(), 'password': pass.text, 'name': name.text.trim()});
+    final pow = await solveSignup(email.text.trim().toLowerCase());
+    if (!mounted) return;
+    final r = await Api.post('/v1/auth/register', {'email': email.text.trim(), 'password': pass.text, 'name': name.text.trim(), 'pow': pow});
     if (!mounted) return;
     setState(() { busy = false; if (r.ok) { done = true; } else { err = errorText(r); } });
   }
