@@ -37,13 +37,14 @@ export class AuthGuard implements CanActivate {
     const method = req.method.toUpperCase();
     if (routePath.startsWith("/v1/admin/")) {
       const permission = routePath.startsWith("/v1/admin/staff") ? "staff.manage"
+        : routePath.startsWith("/v1/admin/communications") ? "communications.manage"
         : routePath.startsWith("/v1/admin/deposits") ? "deposits.manage"
         : routePath.startsWith("/v1/admin/invoices") ? "invoices.read"
         : routePath.startsWith("/v1/admin/otp-templates") ? "otp_templates.manage"
         : routePath.startsWith("/v1/admin/workforce-bridge") ? "workforce_bridge.manage"
         : routePath.startsWith("/v1/admin/customers") ? (method === "GET" ? "customers.read" : "customers.manage")
         : routePath.startsWith("/v1/admin/users") ? (method === "GET" ? "users.read" : "users.manage")
-        : routePath.startsWith("/v1/admin/organizations") ? "organizations.manage"
+        : routePath.startsWith("/v1/admin/organizations") || routePath.startsWith("/v1/admin/branding") ? "organizations.manage"
         : routePath.startsWith("/v1/admin/prices") || routePath.startsWith("/v1/admin/packages") || routePath.startsWith("/v1/admin/coupons") ? "pricing.manage"
         : routePath.startsWith("/v1/admin/providers") ? "providers.manage"
         : routePath.startsWith("/v1/admin/whatsapp") ? "whatsapp.manage"

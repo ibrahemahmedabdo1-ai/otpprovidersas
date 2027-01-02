@@ -54,10 +54,18 @@ import { WorkforceBridgeService } from "./workforce-bridge/workforce-bridge.serv
 import { StaffManagementController } from "./admin/staff-management.controller";
 import { StaffManagementService } from "./admin/staff-management.service";
 
+import { AdminBrandingController, CustomerBrandingController } from "./branding/branding.controller";
+import { BrandingService } from "./branding/branding.service";
+
+import { AdminCommsController, CustomerEmailPreferencesController, PublicEmailController } from "./comms/comms.controller";
+import { CommsService } from "./comms/comms.service";
+import { CommsWorkerService } from "./comms/comms-worker.service";
+import { CommsPreferencesService } from "./comms/comms-preferences.service";
+
 @Module({
-  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, AdminTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController, CustomerOtpTemplatesController, AdminOtpTemplatesController, WorkforceBridgeController, WorkforceBridgeCallbackController, StaffManagementController],
+  controllers: [HealthController, AuthController, ProjectsController, OtpController, ResendWebhookController, WalletController, DeveloperController, AdminController, CatalogController, PublicController, InternalController, CustomerTicketsController, SupportTicketsController, AdminTicketsController, WebhooksController, ConsoleStatsController, AdminStatsController, SupportTranslationController, AdminTranslationController, PreferencesController, SupportDepositsController, WhatsAppAdminController, SupportCatalogController, DashboardController, CustomerVerificationController, NotificationsController, SystemMapController, InvoiceController, CustomerOtpTemplatesController, AdminOtpTemplatesController, WorkforceBridgeController, WorkforceBridgeCallbackController, StaffManagementController, CustomerBrandingController, AdminBrandingController, AdminCommsController, CustomerEmailPreferencesController, PublicEmailController],
   providers: [
-    DbService, AuthService, MfaService, AuthGuard, ProjectsService, OtpService, LiveOtpDeliveryService, ApiKeyGuard, WalletService, AdminService, CatalogService, TicketsService, SchedulerService, WebhooksService, StatsService, TranslationService, PreferencesService, SupportDepositsService, WhatsAppAdminService, DashboardService, CustomerVerificationService, NotificationsService, SystemMapService, InvoiceService, OtpTemplatesService, WorkforceBridgeService, StaffManagementService,
+    DbService, AuthService, MfaService, AuthGuard, ProjectsService, OtpService, LiveOtpDeliveryService, ApiKeyGuard, WalletService, AdminService, CatalogService, TicketsService, SchedulerService, WebhooksService, StatsService, TranslationService, PreferencesService, SupportDepositsService, WhatsAppAdminService, DashboardService, CustomerVerificationService, NotificationsService, SystemMapService, InvoiceService, OtpTemplatesService, WorkforceBridgeService, StaffManagementService, BrandingService, CommsService, CommsWorkerService, CommsPreferencesService,
     { provide: CONFIG, useFactory: () => loadConfig(process.env) },
     { provide: Mailer, useFactory: () => (process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? new ResendMailer(process.env.RESEND_API_KEY, process.env.EMAIL_FROM) : process.env.NODE_ENV === "production" ? new DisabledMailer() : new ConsoleMailer()) },
   ],
