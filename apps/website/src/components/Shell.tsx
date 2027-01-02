@@ -4,7 +4,7 @@ import { LOCALES, NATIVE_NAMES, type Locale } from "../i18n/config";
 import type { Dict } from "../i18n";
 import { getLanding } from "../i18n/landing";
 import { UI } from "../i18n/ui";
-import { CONSOLE, getCompany } from "../lib/site";
+import { CONSOLE, LEGAL_PUBLISHED, getCompany } from "../lib/site";
 import SupportChat from "./SupportChat";
 
 const NAV = [
@@ -90,8 +90,8 @@ export async function Shell({ locale, t, path, children }: { locale: Locale; t: 
               <h4>{f.company}</h4>
               <ul>
                 <li><a href={contactHref()} rel="noopener">{f.contact}</a></li>
-                <li><Link href={`/${locale}/legal/terms`}>{f.terms}</Link></li>
-                <li><Link href={`/${locale}/legal/privacy`}>{f.privacy}</Link></li>
+                {LEGAL_PUBLISHED && <li><Link href={`/${locale}/legal/terms`}>{f.terms}</Link></li>}
+                {LEGAL_PUBLISHED && <li><Link href={`/${locale}/legal/privacy`}>{f.privacy}</Link></li>}
               </ul>
             </div>
             <div>
@@ -109,7 +109,7 @@ export async function Shell({ locale, t, path, children }: { locale: Locale; t: 
           </div>
           <div className="foot-notes">
             <p className="muted">{f.status}</p>
-            <p className="muted">{f.templateNote}</p>
+            {LEGAL_PUBLISHED && <p className="muted">{f.templateNote}</p>}
           </div>
         </div>
       </footer>

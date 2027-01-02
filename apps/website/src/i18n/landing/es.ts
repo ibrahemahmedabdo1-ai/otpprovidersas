@@ -54,7 +54,8 @@ const es: Landing = {
   },
   faqTitle: "Respuestas claras",
   faq: [
-    { q: "¿Puedo enviar mensajes reales hoy?", a: "Puedes probarlo todo en el sandbox ahora mismo, sin enviar nada ni cobrarte. El envío real se activa por cuenta tras la configuración y la revisión." },
+    { q: "¿Puedo enviar mensajes reales hoy?", a: "Sí, por correo, cuando tu cuenta esté verificada. Hasta entonces puedes probarlo todo gratis en el sandbox. El envío por WhatsApp aún no está abierto." },
+    { q: "¿Puedo pagar con USDT?", a: "Sí, se acepta USDT. Envía una solicitud de recarga desde tu monedero y soporte te dará los datos de transferencia en la misma conversación. El saldo se añade cuando un administrador confirma que llegó el dinero." },
     { q: "¿Qué canales se admiten y cómo funciona WhatsApp?", a: "Admitimos OTP por correo y OTP por WhatsApp. WhatsApp usa un dispositivo vinculado mediante un código QR, y la configuración del canal se gestiona en el panel de administración. WhatsApp se activa para un proyecto después de vincular el dispositivo y probar la conexión. El envío continuado depende de la conectividad del dispositivo, el estado de la cuenta y las políticas de WhatsApp." },
     { q: "¿Cómo se factura?", a: "Desde un monedero prepago en USD y solo cuando se confirma la entrega. Las tarifas las fija el administrador de la plataforma." },
     { q: "¿Quién puede cambiar mi saldo?", a: "Solo un administrador, tras verificar de forma independiente que tu pago llegó. El personal de soporte no puede aprobar depósitos ni editar saldos." },

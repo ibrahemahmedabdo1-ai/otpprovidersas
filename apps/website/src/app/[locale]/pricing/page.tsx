@@ -29,6 +29,14 @@ export default async function Pricing({ params }: P) {
     de: ["Preise für Verifizierungsnachrichten nach Land", "Abgerechnet werden nur erfolgreich zugestellte Verifizierungsnachrichten.", "Die Preise konnten nicht geladen werden. Bitte versuche es gleich erneut."],
     zh: ["各国家/地区验证消息价格", "仅对成功送达的验证消息计费。", "暂时无法加载价格，请稍后重试。"],
   };
+  const USDT: Record<Locale, string> = {
+    en: "Payment by USDT is available: request a top-up from your wallet and Support sends the transfer details.",
+    ar: "الدفع بـ USDT متاح: اطلب الشحن من محفظتك ويرسل لك الدعم بيانات التحويل.",
+    ru: "Доступна оплата в USDT: отправьте заявку на пополнение из кошелька, и поддержка пришлёт реквизиты.",
+    es: "Se puede pagar con USDT: solicita una recarga desde tu monedero y soporte te envía los datos de transferencia.",
+    de: "Zahlung mit USDT möglich: Fordern Sie eine Aufladung an, der Support sendet Ihnen die Überweisungsdaten.",
+    zh: "支持 USDT 付款：在钱包中申请充值，客服会发送转账信息。",
+  };
   const [title, sub, fail] = TITLE[locale];
   const crumbs = [{ name: t.nav.pricing, path: "/pricing" }];
   return (
@@ -38,6 +46,7 @@ export default async function Pricing({ params }: P) {
         <Crumbs locale={locale} t={t} items={crumbs} />
         <h1>{title}</h1>
         <p className="lead">{sub}</p>
+        <p className="muted">{USDT[locale]}</p>
       </div>
       <div className="wrap section">
         {data ? <PricingTable locale={locale} data={data} /> : <p className="muted">{fail}</p>}
