@@ -24,7 +24,7 @@ const en = {
     ],
     faqTitle: "Straight answers",
     faq: [
-      { q: "Can I send real messages today?", a: "Yes, by email, once your account is verified. Until then you can test everything for free in the sandbox. WhatsApp sending is not open yet." },
+      { q: "Can I send real messages today?", a: "Yes, by email, once your account is verified. Until then you can test everything for free in the sandbox. WhatsApp codes are available too, after the same verification." },
       { q: "Can I pay with USDT?", a: "Yes. USDT is accepted. Send a top-up request from your wallet and Support will give you the transfer details in the same conversation. Your balance is added after an administrator confirms the funds arrived." },
       { q: "How does WhatsApp OTP work?", a: "OTP codes are sent through a WhatsApp device linked by scanning a QR code. The channel is managed from the Admin dashboard and can be enabled for a project after the device is paired and its connection is tested. Continued availability depends on the device staying connected, account status and WhatsApp policies; Email is available as a fallback for critical flows." },
       { q: "How am I billed?", a: "From a prepaid USD wallet, and only when delivery is confirmed. Rates are set by the platform administrator." },

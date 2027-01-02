@@ -25,7 +25,7 @@ const de: Dict = {
     ],
     faqTitle: "Klare Antworten",
     faq: [
-      { q: "Kann ich heute echte Nachrichten senden?", a: "Ja, per E-Mail, sobald Ihr Konto verifiziert ist. Bis dahin können Sie alles kostenlos in der Sandbox testen. Der WhatsApp-Versand ist noch nicht freigeschaltet." },
+      { q: "Kann ich heute echte Nachrichten senden?", a: "Ja, per E-Mail, sobald Ihr Konto verifiziert ist. Bis dahin können Sie alles kostenlos in der Sandbox testen. WhatsApp-Codes sind nach derselben Verifizierung ebenfalls verfügbar." },
       { q: "Kann ich mit USDT bezahlen?", a: "Ja, USDT wird akzeptiert. Senden Sie eine Aufladeanfrage aus Ihrem Guthaben; der Support nennt Ihnen die Überweisungsdaten im selben Gespräch. Das Guthaben wird gutgeschrieben, nachdem ein Administrator den Zahlungseingang bestätigt hat." },
       { q: "Wie funktioniert OTP über WhatsApp?", a: "Der Code wird über ein WhatsApp-Gerät gesendet, das durch Scannen eines QR-Codes verknüpft wurde. Der Kanal wird im Admin-Dashboard verwaltet und kann für ein Projekt aktiviert werden, nachdem das Gerät gekoppelt und die Verbindung getestet wurde. Die dauerhafte Verfügbarkeit hängt von der Verbindung des Geräts, dem Kontostatus und den Richtlinien von WhatsApp ab; für kritische Abläufe steht E-Mail als Ausweichkanal bereit." },
       { q: "Wie wird abgerechnet?", a: "Aus einem Prepaid-USD-Guthaben und nur bei bestätigter Zustellung. Die Tarife legt der Plattformadministrator fest." },
